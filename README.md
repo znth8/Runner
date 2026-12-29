@@ -45,3 +45,18 @@ The closed initial allowlist is:
 Both actor and repository identities must match. Reading the public Runner repository or knowing the workflow URL does not grant access. Additions require a reviewed change to `.github/actions/runner-access-gate/access-policy.json`.
 
 The self-test validates the OIDC verifier with synthetic signed tokens, including deny paths, then invokes the reusable workflow from the Runner repository using a live GitHub OIDC token. The separate COVEN allowlist case is covered by signed unit-test fixtures; a live COVEN caller workflow has not yet been connected.
+
+
+## Access-only workflow for non-Node repositories
+
+A non-Node caller can validate its Runner admission without running a build:
+
+```yaml
+jobs:
+  runner-access:
+    permissions:
+      id-token: write
+    uses: znth8/Runner/.github/workflows/runner-access-check.yml@main
+```
+
+The access-only workflow performs only the signed OIDC identity check. It does not checkout the caller repository, install dependencies, execute caller code, or request any application secrets. COVEN is the first intended non-Node caller; the separate COVEN integration PR uses this workflow for an identity-only acceptance check.
