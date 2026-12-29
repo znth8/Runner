@@ -44,13 +44,15 @@ test("deployable target and installation examples contain Runner only",async()=>
   assert.deepEqual(Object.keys(installations),[RUNNER_REPOSITORY]);
 });
 
-test("self-hosted workflow checks out only Runner on the approved main branch",async()=>{
+test("GitHub-hosted workflow checks out only Runner on the approved main branch",async()=>{
   const workflow=await readFile(new URL("../../.github/workflows/runner-host-build.yml",import.meta.url),"utf8");
   assert.match(workflow,/workflow_dispatch:/);
-  assert.match(workflow,/runs-on: \[self-hosted, linux, x64,/);
+  assert.match(workflow,/runs-on: ubuntu-latest/);
   assert.match(workflow,/refs\/heads\/main/);
   assert.match(workflow,/actions\/checkout/);
   assert.match(workflow,/npm run build/);
+  assert.match(workflow,/npm run build:gate/);
   assert.match(workflow,/npm test/);
-  assert.doesNotMatch(workflow,/repository_dispatch:|workflow_call:/);
+  assert.match(workflow,/retention-days: 7/);
+  assert.doesNotMatch(workflow,/self-hosted|repository_dispatch:|workflow_call:/);
 });
