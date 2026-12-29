@@ -22,6 +22,7 @@
     }
   ],
   "workflowRefPrefixes": [
+    "znth8/Runner/.github/workflows/runner-build.yml@",
     "znth8/Runner/.github/workflows/runner-access-check.yml@"
   ]
 }
