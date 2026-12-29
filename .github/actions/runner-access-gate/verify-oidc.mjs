@@ -223,6 +223,7 @@ function validateClaims(claims, policy, nowSeconds) {
   const validCalledRef =
     /^refs\/heads\/[A-Za-z0-9._/-]+$/.test(calledWorkflowRef) ||
     /^refs\/tags\/[A-Za-z0-9._-]+$/.test(calledWorkflowRef) ||
+    /^refs\/pull\/[1-9][0-9]*\/(?:merge|head)$/.test(calledWorkflowRef) ||
     /^[a-f0-9]{40}$/.test(calledWorkflowRef);
   if (!validCalledRef || calledWorkflowRef.includes("..")) {
     fail("The called Runner workflow ref is invalid.");
