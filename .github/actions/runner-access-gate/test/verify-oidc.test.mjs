@@ -319,3 +319,17 @@ test("accepts the allowlisted private Zenith repository and an authorized actor"
   assert.equal(result.repository, "ZenithSovereign/zenith");
   assert.equal(result.repositoryId, "1476522815");
 });
+
+test("accepts a reusable Runner workflow pinned to an immutable commit SHA", async () => {
+  const pinnedSha = "92e5254a8acef13638f8efc76b4514c920450caa";
+  const token = makeToken({
+    job_workflow_ref:
+      `znth8/Runner/.github/workflows/runner-build.yml@${pinnedSha}`,
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repositoryId, "1515873596");
+  assert.equal(result.jobWorkflowRef.endsWith(pinnedSha), true);
+});
