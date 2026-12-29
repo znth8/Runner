@@ -320,7 +320,7 @@ export async function requestGitHubOidcToken(
     fail("GitHub Actions OIDC token request failed.");
   }
   if (!response?.ok) {
-    fail("GitHub Actions OIDC token request was denied.");
+    fail(`GitHub Actions OIDC token request was denied (HTTP ${response?.status ?? "unknown"}).`);
   }
 
   let payload;
