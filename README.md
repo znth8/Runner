@@ -67,3 +67,7 @@ GitHub reusable workflows execute in the caller repository's context and do not 
 - Existing external consumer workflow example: deprecated.
 
 Documentation describes the required boundary; workflow tests and control-plane review are required before claiming enforcement is complete.
+
+## Growth-first task routing
+
+See [Growth-First, Compliance-Adaptive Operating Amendment](docs/GROWTH_FIRST_COMPLIANCE_ADAPTATION.md). Every request receives intake and an adaptation attempt; routine compliant work proceeds without repeated approval prompts. Existing security, ownership, cost and Owner-reserved boundaries remain in force.
