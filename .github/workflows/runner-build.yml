@@ -23,8 +23,11 @@ on:
         description: Overall workflow result
         value: ${{ jobs.build.outputs.result }}
 
+# The caller must also grant id-token: write on the job that calls this workflow.
+# Permissions are intentionally limited to read-only checkout plus OIDC token issuance.
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: runner-build-${{ github.repository }}-${{ github.ref }}
@@ -35,9 +38,15 @@ jobs:
     name: Build in caller repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       result: ${{ steps.result.outputs.status }}
     steps:
+      - name: Verify caller identity with signed GitHub OIDC
+        uses: $/.github/actions/runner-access-gate
+
       - name: Checkout caller repository
         uses: actions/checkout@v4
 
