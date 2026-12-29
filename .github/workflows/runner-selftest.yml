@@ -49,6 +49,7 @@ jobs:
       id-token: write
     uses: ./.github/workflows/runner-build.yml
     with:
-      node-version: "22"
       working-directory: "runner-engine"
-      run-tests: true
+      node-version: "22"
+      build-command: "npm run build && npm run build:gate"
+      test-command: "npm test"
