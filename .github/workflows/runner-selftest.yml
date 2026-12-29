@@ -3,8 +3,9 @@ name: Runner Reusable Workflow Self-Test
 on:
   push:
     branches:
-      - runner/reusable-build-final-v2
+      - runner/oidc-access-gate-v1
     paths:
+      - ".github/actions/runner-access-gate/**"
       - ".github/workflows/runner-build.yml"
       - ".github/workflows/runner-selftest.yml"
       - "runner-engine/**"
@@ -13,8 +14,32 @@ permissions:
   contents: read
 
 jobs:
+  gate-tests:
+    name: Unit test OIDC access gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test OIDC verifier
+        run: node --test .github/actions/runner-access-gate/test/verify-oidc.test.mjs
+
   call-runner:
     name: Call reusable Runner against its own engine package
+    needs: gate-tests
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/runner-build.yml
     with:
       node-version: "22"
