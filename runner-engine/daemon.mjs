@@ -47,7 +47,7 @@ if(config.webhookPolicy){
  webhookServer=createGitHubPushWebhookServer({
   profiles:config.repositories,policy:config.webhookPolicy,
   installationIdProvider:config.installationIdProvider,membershipVerifier,
-  jobs,audit:config.audit,webhookSecret,host:config.webhookHost||"127.0.0.1",port:config.webhookPort||8787
+  jobs,audit:config.audit,webhookSecret,host:config.webhookHost||"127.0.0.1",port:config.webhookPort??8787
  });
  const listening=await webhookServer.listen();
  await config.audit.write({type:"runner.webhook.started",at:new Date().toISOString(),host:config.webhookHost||"127.0.0.1",port:listening.port});
