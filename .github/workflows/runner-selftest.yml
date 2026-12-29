@@ -3,7 +3,7 @@ name: Runner Reusable Workflow Self-Test
 on:
   push:
     branches:
-      - runner/oidc-access-gate-v1
+      - runner/oidc-access-gate-final-v2
     paths:
       - ".github/actions/runner-access-gate/**"
       - ".github/workflows/runner-build.yml"
