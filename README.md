@@ -6,7 +6,7 @@ The engine implementation is being migrated from the KIT runner-engine package. 
 
 ## Execution architecture
 
-The repository contains the standalone Runner engine and host deployment package. The host daemon is designed to provision short-lived, repository-scoped Docker workers registered as GitHub Actions self-hosted runners. A workflow in an allowlisted private repository then executes on the Runner host, while its run history and artifacts remain in that private repository.
+The repository contains the standalone Runner engine and host deployment package. The host daemon provisions a short-lived, repository-scoped Docker worker on demand for each queued private-repository job. The actual build/test command runs inside that ephemeral worker on the Runner host—not on a GitHub-hosted runner in the private repository. Each worker is uniquely labeled and accepts at most one job; idle repositories use zero workers. Workflow history and artifacts remain in the private repository.
 
 The Runner Engine CI workflow uses temporary GitHub-hosted compute only to build and test this public source repository. Private-repository build jobs must use the self-hosted Runner worker contract; there is no hosted-compute fallback in the Runner execution path.
 
