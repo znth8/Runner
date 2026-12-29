@@ -1,12 +1,13 @@
 import {pathToFileURL} from "node:url";
 import {resolve,isAbsolute} from "node:path";
-import {createGitHubAppInstallationTokenProvider,createGitHubRunnerApi} from "./github.js";
+import {createGitHubAppInstallationTokenProvider,createGitHubRunnerApi,createGitHubOrgMembershipVerifier} from "./github.js";
 import {createGitHubWorkflowDispatcher} from "./dispatcher.js";
 import {createDockerRunnerProvider} from "./docker.js";
 import {createRunnerManager} from "./manager.js";
 import {PersistentJobQueue} from "./persistent-queue.js";
 import {createJobLifecycle} from "./jobs.js";
 import {createHostDispatchLoop} from "./host-dispatcher.js";
+import {createGitHubPushWebhookServer} from "./github-webhook.js";
 
 const configPath=process.env.KIT_RUNNER_HOST_CONFIG;
 if(!configPath||!isAbsolute(configPath))throw new Error("ABSOLUTE_HOST_CONFIG_PATH_REQUIRED");
@@ -39,6 +40,18 @@ const provider=createDockerRunnerProvider({
 const manager=createRunnerManager({github,provider,audit:config.audit,maxRunnersPerRepository:config.maxRunnersPerRepository||1});
 const queue=await PersistentJobQueue.open({filePath:config.queuePath||"/var/lib/kit-runner/jobs.json",maxQueued:config.maxQueued||500});
 const jobs=createJobLifecycle({queue,dispatcher,audit:config.audit,maxAttempts:config.maxAttempts||3});
+let webhookServer=null;
+if(config.webhookPolicy){
+ const webhookSecret=await config.webhookSecretProvider();
+ const membershipVerifier=createGitHubOrgMembershipVerifier({installationTokenProvider});
+ webhookServer=createGitHubPushWebhookServer({
+  profiles:config.repositories,policy:config.webhookPolicy,
+  installationIdProvider:config.installationIdProvider,membershipVerifier,
+  jobs,audit:config.audit,webhookSecret,host:config.webhookHost||"127.0.0.1",port:config.webhookPort||8787
+ });
+ const listening=await webhookServer.listen();
+ await config.audit.write({type:"runner.webhook.started",at:new Date().toISOString(),host:config.webhookHost||"127.0.0.1",port:listening.port});
+}
 
 await manager.recover(config.repositories);
 jobs.startMonitor({intervalMs:config.jobMonitorIntervalMs||15000});
@@ -55,7 +68,7 @@ await config.audit.write({type:"runner.daemon.started",at:new Date().toISOString
 
 async function shutdown(signal){
  if(stopping)return;
- stopping=true;hostDispatchLoop.stop();jobs.stopMonitor();
+ stopping=true;hostDispatchLoop.stop();jobs.stopMonitor();if(webhookServer)await webhookServer.close();
  await config.audit.write({type:"runner.daemon.stopping",signal,at:new Date().toISOString()});
  await manager.close();
  process.exit(0);
