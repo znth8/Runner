@@ -193,8 +193,8 @@ function validateClaims(claims, policy, nowSeconds) {
     fail("Caller repository is not on the Runner allowlist.");
   }
 
-  if (!subject.startsWith(`repo:${repository}:`)) {
-    fail("GitHub OIDC subject does not match the caller repository.");
+  if (!subject.toLowerCase().startsWith(`repo:${repository.toLowerCase()}:`)) {
+    fail(`GitHub OIDC subject does not match the caller repository (subject=${subject}; repository=${repository}).`);
   }
   if (!workflowRef.startsWith(`${repository}/.github/workflows/`) || !workflowRef.includes("@refs/")) {
     fail("Caller workflow reference is invalid.");
