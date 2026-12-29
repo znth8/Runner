@@ -16,6 +16,7 @@
     "jobs.js",
     "persistent-queue.js",
     "manager.js",
+    "host-dispatcher.js",
     "queue.js",
     "github.js",
     "dispatcher.js",
