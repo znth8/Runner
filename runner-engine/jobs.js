@@ -22,10 +22,18 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
    if(job.labels.length&&!job.labels.includes(runnerLabel)){const rejected=await queue.transition(job.id,"failed",{lastErrorCode:"RUNNER_LABEL_MISMATCH"});await record("job.dispatch_rejected",rejected,{runnerLabel});return rejected;}
    let accepted;
    try {
+    const existing=typeof dispatcher.findRun==="function"
+     ?await dispatcher.findRun({repository:job.repository,workflow:job.workflow,branch:job.ref,displayTitle:job.id})
+     :null;
+    if(existing){
+     const recovered=await queue.transition(job.id,"dispatching",{externalRunId:String(existing.id),externalRunUrl:String(existing.htmlUrl||"")});
+     await record("job.dispatch_recovered",recovered,{externalRunId:String(existing.id)});
+     return Object.freeze({job:recovered,accepted:Object.freeze({accepted:true,recovered:true,runId:String(existing.id)})});
+    }
     accepted=await dispatcher.dispatch({repository:job.repository,workflow:job.workflow,ref:job.ref,runnerLabel,inputs:{kit_job_id:job.id}});
    } catch(error) {
     const state=job.attempts<maxAttempts?"queued":"failed";
-    const next=await queue.transition(job.id,state,{lastErrorCode:String(error?.code||error?.message||"DISPATCH_FAILED").slice(0,120)});
+    const next=await queue.transition(job.id,state,{lastErrorCode:String(error?.code||"DISPATCH_FAILED").slice(0,120)});
     await record("job.dispatch_failed",next,{attempt:job.attempts,errorCode:next.lastErrorCode,requeued:state==="queued"});
     return next;
    }
