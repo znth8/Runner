@@ -24,7 +24,7 @@ const resourceManager=new ResourceManager({limits:config.resourceLimits||{cpu:4,
 const quotaManager=new QuotaManager({limits:config.quotaLimits||{}});
 const engine=createUniversalRunnerEngine({providerManager,resourceManager,quotaManager,costGuard,scheduler,deduplicator:new JobDeduplicator(),recovery:new RecoveryEngine(config.recovery||{}),audit,repositoryPolicies:config.repositoryPolicies||{}});
 let stopping=false,busy=false;
-async function tick(){if(busy||stopping)return;busy=true;try{await engine.refreshHealth();await engine.recoverPending();await engine.runNext();for(const job of engine.list())if(["submitted","running"].includes(job.state))await engine.reconcile(job.id);}catch(error){await audit.write({type:"universal.daemon.error",errorCode:String(error?.code||error?.message||"DAEMON_ERROR").slice(0,120)});}finally{busy=false;}}
+async function tick(){if(busy||stopping)return;busy=true;try{await engine.refreshHealth();await engine.recoverPending();await engine.runNext();for(const job of engine.list())if(["submitted","running"].includes(job.state))await engine.reconcile(job.id);}catch(error){await audit.write({type:"universal.daemon.error",errorCode:String(error?.code||"DAEMON_ERROR").slice(0,120)});}finally{busy=false;}}
 const timer=setInterval(()=>void tick(),config.pollIntervalMs||5000);timer.unref?.();
 await audit.write({type:"universal.daemon.started",providers:providerManager.list().map(p=>p.id),repositories:config.repositories.map(p=>p.repository)});
 async function shutdown(signal){if(stopping)return;stopping=true;clearInterval(timer);await audit.write({type:"universal.daemon.stopping",signal});process.exit(0);}
