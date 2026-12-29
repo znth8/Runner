@@ -8,9 +8,10 @@ const labelB="kit-host-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
 function harness({queue=["job-1","job-2"]}={}){
  const jobsById=new Map(queue.map(id=>[id,{id,state:"queued"}]));
- const dispatches=[],reconciles=[],scales=[],events=[];
- let worker=null,workerNumber=0,reconcileCalls=0;
+ const dispatches=[],reconciles=[],scales=[],events=[],healthChecks=[];
+ let worker=null,workerNumber=0,reconcileCalls=0,expirationSweeps=0;
  const jobs={
+  expireStale:async()=>{expirationSweeps++;return [];},
   list:async({repository})=>[...jobsById.values()].filter(j=>j.repository===repository||!j.repository),
   reconcile:async id=>{
    const job=jobsById.get(id);reconcileCalls++;
@@ -26,7 +27,7 @@ function harness({queue=["job-1","job-2"]}={}){
   }
  };
  const manager={
-  healthCheck:async()=>[],
+  healthCheck:async repository=>{healthChecks.push(repository);return [];},
   cleanup:async(id,reason)=>{scales.push({cleanup:id,reason});worker=null;},
   list:({repository}={})=>worker&&worker.state==="online"&&(!repository||worker.repository===repository)?[{...worker}]:[],
   reconcileRepository:async(repository,labels,desired)=>{
@@ -40,8 +41,16 @@ function harness({queue=["job-1","job-2"]}={}){
   }
  };
  const loop=createHostDispatchLoop({repositories:[profile],manager,jobs,audit:{write:async e=>events.push(e)}});
- return {jobsById,dispatches,reconciles,scales,events,loop,manager};
+ return {jobsById,dispatches,reconciles,scales,events,loop,manager,healthChecks,expirationSweeps:()=>expirationSweeps};
 }
+
+test("runs one timeout-expiration sweep for every host dispatch tick",async()=>{
+ const h=harness({queue:[]});
+ await h.loop.tick();
+ assert.equal(h.expirationSweeps(),1);
+ await h.loop.tick();
+ assert.equal(h.expirationSweeps(),2);
+});
 
 test("provisions only when queued work exists and scales to zero when the queue empties",async()=>{
  const h=harness({queue:[]});
@@ -79,10 +88,10 @@ test("does not provision a replacement worker while an already-dispatched job is
  await h.loop.tick();
  assert.equal(h.dispatches.length,1);
  const initialProvisionCount=h.scales.filter(item=>item.desired===1).length;
- h.manager.healthCheck=async()=>{};
  h.manager.list=()=>[{id:"lost-worker",state:"unhealthy",executionLabel:labelA}];
  await h.loop.tick();
  assert.deepEqual(h.scales.at(-1),{cleanup:"lost-worker",reason:"inflight-job-worker-unhealthy"});
+ assert.deepEqual(h.healthChecks,[profile.repository]);
  assert.equal(h.scales.filter(item=>item.desired===1).length,initialProvisionCount);
  assert.equal(h.dispatches.length,1);
 });
