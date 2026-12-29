@@ -1,0 +1,7 @@
+export class QuotaManager {
+ #limits;#usage=new Map();
+ constructor({limits={}}={}){this.#limits=new Map(Object.entries(limits));for(const [id,n] of this.#limits)if(!Number.isSafeInteger(n)||n<0)throw new Error("QUOTA_LIMIT_INVALID");}
+ report(providerId,{used,remaining,resetAt=null}={}){if(!Number.isSafeInteger(used)||used<0||remaining!==null&&remaining!==undefined&&(!Number.isSafeInteger(remaining)||remaining<0))throw new Error("QUOTA_REPORT_INVALID");const value=Object.freeze({used,remaining:remaining??null,resetAt});this.#usage.set(providerId,value);return value;}
+ status(providerId){const usage=this.#usage.get(providerId),limit=this.#limits.get(providerId);if(!usage)return Object.freeze({known:false,state:"QUOTA_UNKNOWN",limit:limit??null});const remaining=usage.remaining??(limit===undefined?null:Math.max(0,limit-usage.used));return Object.freeze({known:remaining!==null,state:remaining===null?"QUOTA_UNKNOWN":remaining===0?"QUOTA_BLOCKED":"AVAILABLE",used:usage.used,remaining,resetAt:usage.resetAt});}
+ forecast(providerId,{projectedJobs=0,averageUnitsPerJob=1}={}){const status=this.status(providerId);if(!status.known)return Object.freeze({known:false,state:"QUOTA_UNKNOWN"});const projected=status.remaining-projectedJobs*averageUnitsPerJob;return Object.freeze({known:true,remaining:status.remaining,projectedRemaining:projected,state:projected<0?"QUOTA_BLOCKED":"AVAILABLE"});}
+}
