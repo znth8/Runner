@@ -2,7 +2,13 @@ name: Runner Engine CI
 on:
   push:
     branches: [main]
+    paths:
+      - "runner-engine/**"
+      - ".github/workflows/runner-engine-ci.yml"
   pull_request:
+    paths:
+      - "runner-engine/**"
+      - ".github/workflows/runner-engine-ci.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,14 +18,22 @@ concurrency:
 jobs:
   build-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - name: Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 22
+          persist-credentials: false
+      - name: Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+          package-manager-cache: false
       - name: Build
         working-directory: runner-engine
         run: npm run build
