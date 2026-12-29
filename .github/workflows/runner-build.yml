@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: "22"
+      working-directory:
+        description: Directory containing the Node.js project, relative to repository root
+        required: false
+        type: string
+        default: "."
       run-tests:
         description: Run the repository test script after build preparation
         required: false
@@ -36,32 +41,44 @@ jobs:
       - name: Checkout caller repository
         uses: actions/checkout@v4
 
+      - name: Validate project directory
+        shell: bash
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        run: |
+          set -euo pipefail
+          case "$WORKING_DIRECTORY" in
+            ""|/*|*..* ) echo "Invalid working-directory"; exit 1 ;;
+          esac
+          test -d "$WORKING_DIRECTORY"
+          test -f "$WORKING_DIRECTORY/package.json"
+
       - name: Set up Node.js
-        if: hashFiles('package.json') != ''
         uses: actions/setup-node@v4
         with:
           node-version: ${{ inputs.node-version }}
 
       - name: Install dependencies
-        if: hashFiles('package.json') != ''
         shell: bash
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
+          cd "$WORKING_DIRECTORY"
           if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
             npm ci --ignore-scripts
-          elif [ -f package.json ]; then
+          else
             npm install --ignore-scripts
           fi
 
       - name: Build
         id: build
         shell: bash
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
-          if [ ! -f package.json ]; then
-            echo "No package.json found; this workflow currently supports Node.js projects."
-            exit 1
-          fi
+          cd "$WORKING_DIRECTORY"
           if node -e "const p=require('./package.json');process.exit(p.scripts?.build?0:1)"; then
             npm run build
           else
@@ -69,14 +86,18 @@ jobs:
           fi
 
       - name: Test
+        id: test
         if: inputs.run-tests
         shell: bash
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
+          cd "$WORKING_DIRECTORY"
           if node -e "const p=require('./package.json');process.exit(p.scripts?.test?0:1)"; then
             npm test
           else
-            echo "No test script declared; skipping tests."
+            echo "No test script declared; tests skipped."
           fi
 
       - name: Record overall result
@@ -86,8 +107,9 @@ jobs:
         env:
           JOB_STATUS: ${{ job.status }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
         run: |
-          if [ "$JOB_STATUS" = "success" ] && [ "$BUILD_OUTCOME" = "success" ]; then
+          if [ "$JOB_STATUS" = "success" ] && [ "$BUILD_OUTCOME" = "success" ] && [ "$TEST_OUTCOME" != "failure" ] && [ "$TEST_OUTCOME" != "cancelled" ]; then
             echo "status=success" >> "$GITHUB_OUTPUT"
           else
             echo "status=failure" >> "$GITHUB_OUTPUT"
