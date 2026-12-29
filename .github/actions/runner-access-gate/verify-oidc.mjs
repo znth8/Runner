@@ -44,8 +44,13 @@ function validatePolicy(policy) {
     policy.issuer !== "https://token.actions.githubusercontent.com" ||
     typeof policy.audience !== "string" ||
     policy.audience !== "https://github.com/znth8/Runner" ||
-    typeof policy.workflowRefPrefix !== "string" ||
-    policy.workflowRefPrefix !== "znth8/Runner/.github/workflows/runner-build.yml@" ||
+    !Array.isArray(policy.workflowRefPrefixes) ||
+    policy.workflowRefPrefixes.length === 0 ||
+    policy.workflowRefPrefixes.length > 4 ||
+    policy.workflowRefPrefixes.some((prefix) =>
+      typeof prefix !== "string" ||
+      !/^znth8\/Runner\/\.github\/workflows\/runner-[a-z-]+\.yml@$/.test(prefix)
+    ) ||
     !Array.isArray(policy.allowedActorIds) ||
     policy.allowedActorIds.length === 0 ||
     !Array.isArray(policy.allowedRepositories) ||
@@ -208,11 +213,14 @@ function validateClaims(claims, policy, nowSeconds) {
   if (!workflowRef.startsWith(`${repository}/.github/workflows/`) || !workflowRef.includes("@refs/")) {
     fail("Caller workflow reference is invalid.");
   }
-  if (!jobWorkflowRef.startsWith(policy.workflowRefPrefix)) {
-    fail("The called workflow is not the trusted Runner build workflow.");
+  const matchedWorkflowPrefix = policy.workflowRefPrefixes.find((prefix) =>
+    jobWorkflowRef.startsWith(prefix)
+  );
+  if (!matchedWorkflowPrefix) {
+    fail("The called workflow is not an allowlisted Runner reusable workflow.");
   }
 
-  const calledWorkflowRef = jobWorkflowRef.slice(policy.workflowRefPrefix.length);
+  const calledWorkflowRef = jobWorkflowRef.slice(matchedWorkflowPrefix.length);
   const validCalledRef =
     /^refs\/heads\/[A-Za-z0-9._/-]+$/.test(calledWorkflowRef) ||
     /^refs\/tags\/[A-Za-z0-9._-]+$/.test(calledWorkflowRef) ||
