@@ -13,4 +13,5 @@ test("private consumer workflow is a dispatch-only wrapper for the public Runner
  assert.doesNotMatch(workflow,/ubuntu-latest/);
  assert.doesNotMatch(workflow,/pull_request:/);
  assert.doesNotMatch(workflow,/actions\/checkout/);
+ assert.doesNotMatch(workflow,/artifact_path: dist/);
 });
