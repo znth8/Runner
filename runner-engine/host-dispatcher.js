@@ -10,6 +10,10 @@ export function createHostDispatchLoop({repositories,manager,jobs,audit}={}) {
   if(busy||stopped)return false;
   busy=true;
   try{
+   if(typeof jobs.expireStale==="function"){
+    try{await jobs.expireStale();}
+    catch(error){try{await audit.write({type:"runner.job_expiration_sweep_failed",at:new Date().toISOString(),errorCode:String(error?.code||"EXPIRATION_SWEEP_FAILED").slice(0,120)});}catch{}}
+   }
    for(const profile of profiles){
     try{
      const current=await jobs.list({repository:profile.repository});
@@ -18,7 +22,7 @@ export function createHostDispatchLoop({repositories,manager,jobs,audit}={}) {
      const inFlight=latest.some(job=>["dispatching","running"].includes(job.state));
      const queued=latest.filter(job=>job.state==="queued");
      if(inFlight){
-      await manager.healthCheck();
+      await manager.healthCheck(profile.repository);
       const unhealthy=manager.list({repository:profile.repository}).filter(r=>r.state!=="online"||!/^kit-host-[a-f0-9]{32}$/.test(r.executionLabel||""));
       for(const runner of unhealthy)await manager.cleanup(runner.id,"inflight-job-worker-unhealthy");
       continue;
