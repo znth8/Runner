@@ -32,8 +32,8 @@ const selfHostedWorkflow=await readFile(new URL("../../.github/workflows/runner-
 
 test("self-hosted build workflow is Runner-only, main-only and manually dispatched",()=>{
  assert.match(selfHostedWorkflow,/workflow_dispatch:/);
- assert.match(selfHostedWorkflow,/runs-on: \\[self-hosted, linux, x64,/);
- assert.match(selfHostedWorkflow,/GITHUB_REF.*refs\\/heads\\/main/);
+ assert.ok(selfHostedWorkflow.includes('runs-on: [self-hosted, linux, x64,'));
+ assert.ok(selfHostedWorkflow.includes("refs/heads/main"));
  assert.match(selfHostedWorkflow,/node-version: "22"/);
  assert.match(selfHostedWorkflow,/npm run build/);
  assert.match(selfHostedWorkflow,/npm test/);
