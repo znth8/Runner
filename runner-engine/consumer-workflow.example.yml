@@ -23,6 +23,6 @@ jobs:
     with:
       kit_job_id: ${{ inputs.kit_job_id }}
       kit_runner_label: ${{ inputs.kit_runner_label }}
-      node-version: "22"
-      working-directory: "."
-      run-tests: true
+      node_version: "22"
+      working_directory: "."
+      run_tests: true
