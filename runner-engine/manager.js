@@ -14,7 +14,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
    const token=await github.createRegistrationToken(repository);
    if(Date.parse(token.expiresAt)<=Date.now())throw new Error("REGISTRATION_TOKEN_EXPIRED");
    const id=randomUUID(),runnerName="kit-"+id.slice(0,8),executionLabel="kit-host-"+id.replace(/-/g,"");
-   const assignedLabels=[...new Set([...labels,executionLabel])];let instance,remote;
+   const assignedLabels=[executionLabel];let instance,remote;
    try {
     instance=await provider.provision({repository,labels:assignedLabels,registrationToken:token.token,runnerName});
     const registrationDeadline=Date.now()+60000;
@@ -63,7 +63,9 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
    if(!remote){await provider.remove(instance);await record("runner.orphan_removed",{runnerId:instance.id,repository:instance.repository});continue;}
    const health=await provider.inspect(instance);
    const recoveredLabels=Array.isArray(remote.labels)?remote.labels.map(x=>x.name):[],executionLabel=recoveredLabels.find(label=>/^kit-host-[a-f0-9]{32}$/.test(label))||null;
-   const runner={id:instance.id,repository:instance.repository,labels:recoveredLabels,executionLabel,instance,state:executionLabel&&health.healthy&&remote.status==="online"?"online":"unhealthy",createdAt:new Date().toISOString(),lastSeenAt:new Date().toISOString(),githubRunnerId:remote.id};
+   const profile=repositories.find(item=>item.repository===instance.repository);
+   const hasSharedProfileLabel=Boolean(profile?.labels?.some(label=>recoveredLabels.includes(label)));
+   const runner={id:instance.id,repository:instance.repository,labels:recoveredLabels,executionLabel,instance,state:executionLabel&&!hasSharedProfileLabel&&health.healthy&&remote.status==="online"?"online":"unhealthy",createdAt:new Date().toISOString(),lastSeenAt:new Date().toISOString(),githubRunnerId:remote.id};
    runners.set(runner.id,runner);recovered.push({runnerId:runner.id,repository:runner.repository,state:runner.state});
    await record("runner.recovered",{runnerId:runner.id,repository:runner.repository,state:runner.state});
   }
