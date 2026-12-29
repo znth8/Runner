@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 const TERMINAL = new Set(["succeeded","failed","cancelled","timed_out"]);
-const TRANSITIONS = Object.freeze({queued:new Set(["dispatching","cancelled"]),dispatching:new Set(["dispatching","running","queued","failed","cancelled"]),running:new Set(["succeeded","failed","cancelled","timed_out"])});
+const TRANSITIONS = Object.freeze({queued:new Set(["dispatching","cancelled","timed_out"]),dispatching:new Set(["dispatching","running","queued","failed","cancelled","timed_out"]),running:new Set(["succeeded","failed","cancelled","timed_out"])});
 export class JobQueue {
   #jobs = new Map(); #order = []; #maxQueued; #maxHistory;
   constructor({maxQueued=500,maxHistory=2000}={}) { if(!Number.isInteger(maxQueued)||maxQueued<1||maxQueued>10000||!Number.isInteger(maxHistory)||maxHistory<100||maxHistory>10000) throw new Error("INVALID_QUEUE_LIMIT"); this.#maxQueued=maxQueued;this.#maxHistory=maxHistory; }
