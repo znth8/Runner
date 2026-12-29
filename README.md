@@ -3,3 +3,17 @@
 Standalone Runner engine for the Zenith organization. Source repository is public; execution credentials and operational usage data must remain private.
 
 The engine implementation is being migrated from the KIT runner-engine package. No production host or GitHub App credentials are embedded in this repository.
+
+## Execution architecture
+
+The repository contains the standalone Runner engine and host deployment package. The host daemon is designed to provision short-lived, repository-scoped Docker workers registered as GitHub Actions self-hosted runners. A workflow in an allowlisted private repository then executes on the Runner host, while its run history and artifacts remain in that private repository.
+
+The reusable workflow `.github/workflows/runner-build.yml` is a separate hosted-build helper. It runs on GitHub-hosted compute in the caller repository and does not use the persistent Runner host.
+
+## Current activation status
+
+- Engine source, queue, dispatcher, Docker worker provider, daemon, CLI, and deployment templates are present.
+- Build and automated tests run in GitHub Actions.
+- The host-side CLI can enqueue and inspect jobs; repository-scoped idempotency is supported.
+- A dedicated Linux/Docker host, GitHub App installation and credentials, host firewall validation, and a real private-repository worker acceptance test are not provisioned here.
+- There is not yet an authenticated remote job-submission API for repositories to enqueue work directly. Do not expose host credentials, Docker socket, or queue files to bridge this gap.

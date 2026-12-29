@@ -56,7 +56,7 @@ const dispatchTimer=setInterval(async()=>{
    if(pending.length)await jobs.dispatchNext({repository:profile.repository,runnerLabel:profile.runnerLabel||profile.labels[0]});
   }
  }catch(error){
-  try{await config.audit.write({type:"runner.dispatch_loop_error",at:new Date().toISOString(),errorCode:String(error?.code||error?.message||"DISPATCH_LOOP_FAILED").slice(0,120)});}catch{}
+  try{await config.audit.write({type:"runner.dispatch_loop_error",at:new Date().toISOString(),errorCode:String(error?.code||"DISPATCH_LOOP_FAILED").slice(0,120)});}catch{}
  }finally{dispatchBusy=false;}
 },config.dispatchIntervalMs||5000);
 dispatchTimer.unref?.();

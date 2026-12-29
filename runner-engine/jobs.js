@@ -10,7 +10,7 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
   startMonitor({intervalMs=15000}={}) {
    if(monitor)throw new Error("JOB_MONITOR_ALREADY_RUNNING");
    if(!Number.isInteger(intervalMs)||intervalMs<5000||intervalMs>300000)throw new Error("INVALID_JOB_MONITOR_INTERVAL");
-   monitor=setInterval(async()=>{if(monitorBusy)return;monitorBusy=true;try{const active=[...(await queue.list({state:"dispatching"})),...(await queue.list({state:"running"}))];for(const job of active)await this.reconcile(job.id);await this.expireStale();}catch(error){try{await audit.write({type:"job.monitor_error",at:new Date().toISOString(),errorCode:String(error?.code||error?.message||"JOB_MONITOR_FAILED").slice(0,120)});}catch{}}finally{monitorBusy=false;}},intervalMs);
+   monitor=setInterval(async()=>{if(monitorBusy)return;monitorBusy=true;try{const active=[...(await queue.list({state:"dispatching"})),...(await queue.list({state:"running"}))];for(const job of active)await this.reconcile(job.id);await this.expireStale();}catch(error){try{await audit.write({type:"job.monitor_error",at:new Date().toISOString(),errorCode:String(error?.code||"JOB_MONITOR_FAILED").slice(0,120)});}catch{}}finally{monitorBusy=false;}},intervalMs);
    monitor.unref?.();return Object.freeze({started:true,intervalMs});
   },
   stopMonitor(){if(!monitor)return false;clearInterval(monitor);monitor=null;return true;},
@@ -22,10 +22,18 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
    if(job.labels.length&&!job.labels.includes(runnerLabel)){const rejected=await queue.transition(job.id,"failed",{lastErrorCode:"RUNNER_LABEL_MISMATCH"});await record("job.dispatch_rejected",rejected,{runnerLabel});return rejected;}
    let accepted;
    try {
+    const existing=typeof dispatcher.findRun==="function"
+     ?await dispatcher.findRun({repository:job.repository,workflow:job.workflow,branch:job.ref,displayTitle:job.id})
+     :null;
+    if(existing){
+     const recovered=await queue.transition(job.id,"dispatching",{externalRunId:String(existing.id),externalRunUrl:String(existing.htmlUrl||"")});
+     await record("job.dispatch_recovered",recovered,{externalRunId:String(existing.id)});
+     return Object.freeze({job:recovered,accepted:Object.freeze({accepted:true,recovered:true,runId:String(existing.id)})});
+    }
     accepted=await dispatcher.dispatch({repository:job.repository,workflow:job.workflow,ref:job.ref,runnerLabel,inputs:{kit_job_id:job.id}});
    } catch(error) {
     const state=job.attempts<maxAttempts?"queued":"failed";
-    const next=await queue.transition(job.id,state,{lastErrorCode:String(error?.code||error?.message||"DISPATCH_FAILED").slice(0,120)});
+    const next=await queue.transition(job.id,state,{lastErrorCode:String(error?.code||"DISPATCH_FAILED").slice(0,120)});
     await record("job.dispatch_failed",next,{attempt:job.attempts,errorCode:next.lastErrorCode,requeued:state==="queued"});
     return next;
    }
