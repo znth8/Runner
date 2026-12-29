@@ -109,7 +109,35 @@ test("rejects every previously allowlisted external repository", async () => {
       repository_id: "1476522815",
       aud: "https://github.com/ZenithSovereign",
     },
-  ];
+    {
+      repository: "znth8/labrun",
+      repository_owner: "znth8",
+      repository_owner_id: "194587145",
+      repository_id: "1515991158",
+      aud: "https://github.com/znth8",
+    },
+    {
+      repository: "znths/ops",
+      repository_owner: "znths",
+      repository_owner_id: "372335818",
+      repository_id: "1505659347",
+      aud: "https://github.com/znths",
+    },
+    {
+      repository: "znths/factory",
+      repository_owner: "znths",
+      repository_owner_id: "372335818",
+      repository_id: "1506367773",
+      aud: "https://github.com/znths",
+    },
+    {
+      repository: "znths/hub",
+      repository_owner: "znths",
+      repository_owner_id: "372335818",
+      repository_id: "1506403973",
+      aud: "https://github.com/znths",
+    },
+  ];;
 
   for (const item of externalRepositories) {
     await mustReject({
