@@ -1,0 +1,92 @@
+name: Runner Build
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node.js version used by the caller project
+        required: false
+        type: string
+        default: "22"
+      run-tests:
+        description: Run npm test when the caller declares a test script
+        required: false
+        type: boolean
+        default: true
+    outputs:
+      result:
+        description: Final build and test result
+        value: ${{ jobs.build.outputs.result }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-build-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build caller repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      result: ${{ steps.result.outputs.status }}
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install dependencies
+        if: hashFiles('package.json') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+            npm ci --ignore-scripts
+          elif [ -f package.json ]; then
+            npm install --ignore-scripts
+          fi
+
+      - name: Build
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f package.json ]; then
+            echo "This Runner workflow currently supports Node.js projects with package.json."
+            exit 1
+          fi
+          if node -e "const p=require('./package.json');process.exit(p.scripts?.build?0:1)"; then
+            npm run build
+          else
+            echo "No build script declared; dependency installation completed."
+          fi
+
+      - name: Test
+        id: test
+        if: inputs.run-tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          if node -e "const p=require('./package.json');process.exit(p.scripts?.test?0:1)"; then
+            npm test
+          else
+            echo "No test script declared; tests skipped."
+          fi
+
+      - name: Record final result
+        id: result
+        if: always()
+        shell: bash
+        run: |
+          if [ "${{ steps.build.outcome }}" = "success" ] && [ "${{ steps.test.outcome }}" != "failure" ] && [ "${{ steps.test.outcome }}" != "cancelled" ]; then
+            echo "status=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failure" >> "$GITHUB_OUTPUT"
+          fi
