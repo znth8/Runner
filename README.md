@@ -8,40 +8,24 @@ Runner is **not** a general-purpose compute service, outsourced development serv
 
 Runner produces completed, versioned artifacts for tasks that belong to the Runner project and are explicitly authorized by the Owner.
 
-The intended task path is:
-
-1. The Owner defines the requested outcome.
-2. FACTORY records and routes the task.
-3. COVEN evaluates authorization and finds a compliant execution method.
-4. The Compliance Lock verifies the approved task scope before execution.
-5. Runner builds and tests only Runner-owned source and project outputs.
-6. KIT receives approved artifacts and redacted execution evidence through a separately authorized storage integration.
-
-FACTORY/COVEN/KIT runtime integrations are not claimed to be active by this document. Until their contracts and security controls are implemented and verified, do not treat this sequence as an operational service.
+The task path is limited to Owner authorization, local scope validation, and Runner-owned build/test activity. No external task admission, credential sharing, remote dispatch, or central archive integration is claimed as operational.
 
 ## Prohibited use
 
-Runner must not accept another repository's request to:
-
-- Continue, fix, debug, develop, build, or test that repository's source code.
+Runner must not:
+- Continue, fix, debug, develop, build, or test another repository's source code.
 - Check out or execute another repository's project as a Runner task.
-- Use Runner as free or shared GitHub-hosted compute.
+- Operate as free or shared GitHub-hosted compute.
 - Trigger a new build, rebuild, or task on behalf of a repository consumer.
-- Bypass Owner authorization, FACTORY admission, COVEN policy evaluation, or the Compliance Lock.
+- Bypass Owner authorization, local policy checks, or the Compliance Lock.
 
-The current reusable workflow interface is restricted by the OIDC policy to Runner itself. External repository callers are not admitted. The former consumer workflow example is deprecated.
+The current reusable workflow interface is restricted to Runner itself. External repository callers are not admitted. The former consumer workflow example is deprecated.
 
 ## Artifact distribution
 
-Other repositories may request **already completed** artifacts. Distribution is a separate, read-only consumption flow and must verify:
+Distribution of already completed artifacts is separate from execution. Any future transfer must verify approved release state, source commit, version, provenance, checksum, requester authorization and license. A read-only artifact consumer must never trigger new Runner execution.
 
-- The artifact exists and is in an approved release state.
-- Its source commit, version, build identity, and provenance are recorded.
-- Its SHA-256 digest matches the stored manifest.
-- The requester is authorized for that artifact and license.
-- No new Runner execution is triggered by the request.
-
-KIT is the intended central artifact/log archive. Runner must not hold Google Drive credentials. Storage transfer must use a narrow, authenticated integration when implemented. Until KIT intake is verified, do not claim that archive transfer or central log retention is operational.
+No central archive transfer or central log retention is claimed as operational. Runner must not store broad third-party storage credentials.
 
 ## GitHub Actions compute boundary
 
@@ -53,21 +37,19 @@ GitHub reusable workflows execute in the caller repository's context and do not 
 
 - Never commit run logs or generated private outputs to the Runner source repository.
 - Redact secrets, tokens, private payloads, and environment values before exporting execution evidence.
-- Send approved logs/artifacts to KIT only through a verified, least-privilege channel.
-- GitHub Actions platform logs remain subject to GitHub's retention controls; exporting a copy to KIT does not remove those platform records.
-- Do not claim that logs are centrally archived until the KIT transfer and integrity checks have passed.
+- Use only a separately authorized, least-privilege archive channel if one is approved and verified.
+- GitHub Actions platform logs remain subject to GitHub's retention controls.
+- Do not claim that logs are centrally archived unless transfer and integrity checks have passed.
 
 ## Current status
 
 - Runner project-owned build and test workflows: present; exact current operational status must be verified per commit.
-- OIDC caller allowlist: this policy change restricts it to Runner's own immutable repository identity.
-- FACTORY/COVEN task admission: not yet connected or runtime-verified.
-- KIT artifact/log intake: not yet connected or runtime-verified.
 - External repository job intake: prohibited.
+- Central archive/log intake: not connected or runtime-verified.
 - Existing external consumer workflow example: deprecated.
 
 Documentation describes the required boundary; workflow tests and control-plane review are required before claiming enforcement is complete.
 
 ## Growth-first task routing
 
-See [Growth-First, Compliance-Adaptive Operating Amendment](docs/GROWTH_FIRST_COMPLIANCE_ADAPTATION.md). Every request receives intake and an adaptation attempt; routine compliant work proceeds without repeated approval prompts. Existing security, ownership, cost and Owner-reserved boundaries remain in force.
+Every request receives local intake and a compliance/adaptation attempt. Routine compliant work proceeds within the Runner repository's own mandate. Existing security, ownership, cost and Owner-reserved boundaries remain in force.
