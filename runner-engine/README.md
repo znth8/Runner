@@ -36,3 +36,8 @@ Run npm run build, then npm run build:gate. The gate checks implementation sourc
 ## Operational status
 
 The package is private and unpublished. No real provider is activated. No host, GitHub App permission, credential, free quota, billing, deployment or consumer workflow is provisioned by this package. Live GitHub runner registration, host firewall enforcement, disk quotas, durable remote audit, and consumer acceptance remain separate gates until verified in the target environment.
+
+
+## Reusable build workflow
+
+The repository also provides `.github/workflows/runner-build.yml` as a lightweight GitHub Actions reusable workflow for Node.js caller repositories. It checks out the caller repository, supports a configurable project subdirectory, installs dependencies with lifecycle scripts disabled, and runs declared build/test scripts. The workflow is a build helper only; it does not activate the multi-provider daemon, provision host infrastructure, or configure credentials. The caller repository owns its run history and its GitHub Actions billing context.
