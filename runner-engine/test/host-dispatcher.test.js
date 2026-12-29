@@ -27,6 +27,7 @@ function harness({queue=["job-1","job-2"]}={}){
  };
  const manager={
   healthCheck:async()=>[],
+  cleanup:async(id,reason)=>{scales.push({cleanup:id,reason});worker=null;},
   list:({repository}={})=>worker&&worker.state==="online"&&(!repository||worker.repository===repository)?[{...worker}]:[],
   reconcileRepository:async(repository,labels,desired)=>{
    scales.push({desired,repository});
@@ -73,19 +74,15 @@ test("reconciles a completed ephemeral job before provisioning a fresh worker fo
  assert.equal(h.dispatches[1].executionLabel,labelB);
 });
 
-test("does not replace a missing worker while an already-dispatched job is in flight",async()=>{
+test("does not provision a replacement worker while an already-dispatched job is in flight",async()=>{
  const h=harness({queue:["job-1"]});
  await h.loop.tick();
  assert.equal(h.dispatches.length,1);
- h.manager.reconcileRepository=async(repository,labels,desired)=>{
-  h.scales.push({desired,repository});
-  // Simulate an offline Runner worker. desired=0 removes it; desired=1 would provision a new label.
-  if(desired===0)return {repository,online:0,desired};
-  return {repository,online:1,desired};
- };
+ const initialProvisionCount=h.scales.filter(item=>item.desired===1).length;
  h.manager.healthCheck=async()=>{};
- h.manager.list=()=>[];
+ h.manager.list=()=>[{id:"lost-worker",state:"unhealthy",executionLabel:labelA}];
  await h.loop.tick();
- assert.equal(h.scales.at(-1).desired,0);
+ assert.deepEqual(h.scales.at(-1),{cleanup:"lost-worker",reason:"inflight-job-worker-unhealthy"});
+ assert.equal(h.scales.filter(item=>item.desired===1).length,initialProvisionCount);
  assert.equal(h.dispatches.length,1);
 });
