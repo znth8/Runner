@@ -4,18 +4,18 @@ on:
   workflow_call:
     inputs:
       node-version:
-        description: Node.js version used by the caller project
+        description: Node.js version
         required: false
         type: string
         default: "22"
       run-tests:
-        description: Run npm test when the caller declares a test script
+        description: Run the repository test script after build preparation
         required: false
         type: boolean
         default: true
     outputs:
       result:
-        description: Final build and test result
+        description: Overall workflow result
         value: ${{ jobs.build.outputs.result }}
 
 permissions:
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build caller repository
+    name: Build in caller repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -59,17 +59,16 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -f package.json ]; then
-            echo "This Runner workflow currently supports Node.js projects with package.json."
+            echo "No package.json found; this workflow currently supports Node.js projects."
             exit 1
           fi
           if node -e "const p=require('./package.json');process.exit(p.scripts?.build?0:1)"; then
             npm run build
           else
-            echo "No build script declared; dependency installation completed."
+            echo "No build script declared; dependency preparation completed."
           fi
 
       - name: Test
-        id: test
         if: inputs.run-tests
         shell: bash
         run: |
@@ -77,15 +76,18 @@ jobs:
           if node -e "const p=require('./package.json');process.exit(p.scripts?.test?0:1)"; then
             npm test
           else
-            echo "No test script declared; tests skipped."
+            echo "No test script declared; skipping tests."
           fi
 
-      - name: Record final result
+      - name: Record overall result
         id: result
         if: always()
         shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
         run: |
-          if [ "${{ steps.build.outcome }}" = "success" ] && [ "${{ steps.test.outcome }}" != "failure" ] && [ "${{ steps.test.outcome }}" != "cancelled" ]; then
+          if [ "$JOB_STATUS" = "success" ] && [ "$BUILD_OUTCOME" = "success" ]; then
             echo "status=success" >> "$GITHUB_OUTPUT"
           else
             echo "status=failure" >> "$GITHUB_OUTPUT"
