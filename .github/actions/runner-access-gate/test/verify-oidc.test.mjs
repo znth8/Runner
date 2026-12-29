@@ -154,6 +154,27 @@ test("matches the OIDC subject without relying on repository-name casing", async
   assert.equal(result.repositoryId, "1515873596");
 });
 
+
+test("accepts GitHub's repository-ID-bound OIDC subject format", async () => {
+  const token = makeToken({
+    sub: "repo:znth8@194587145/Runner@1515873596:ref:refs/heads/main",
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repositoryId, "1515873596");
+});
+
+test("rejects a repository-ID-bound subject with a mismatched owner or repository ID", async () => {
+  await mustReject({
+    sub: "repo:znth8@999999999/Runner@1515873596:ref:refs/heads/main",
+  }, /subject does not bind/);
+  await mustReject({
+    sub: "repo:znth8@194587145/Runner@999999999:ref:refs/heads/main",
+  }, /subject does not bind/);
+});
+
 test("rejects a subject that does not bind the caller repository", async () => {
   await mustReject({ sub: "repo:someone/else:ref:refs/heads/main" }, /subject does not match/);
 });
