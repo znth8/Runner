@@ -1,9 +1,9 @@
 {
-  "name": "@nznth/kit-runner-engine",
+  "name": "@zenith/runner-engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Universal multi-provider, zero-cost-first repository-isolated runner engine owned by KIT",
+  "description": "Standalone universal multi-provider Runner engine for the Zenith organization",
   "engines": {
     "node": ">=22"
   },
