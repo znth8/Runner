@@ -1,6 +1,6 @@
 import {readFile} from "node:fs/promises";
 const status=JSON.parse(await readFile(new URL("./build-status.json",import.meta.url),"utf8"));
-if(![1,2].includes(status.schemaVersion)||!Array.isArray(status.requirements)||status.requirements.length===0)throw new Error("BUILD_STATUS_INVALID");
+if(![1,2,3].includes(status.schemaVersion)||!Array.isArray(status.requirements)||status.requirements.length===0)throw new Error("BUILD_STATUS_INVALID");
 const allowed=new Set(["DONE","PARTIAL","BLOCKED","NOT TESTED"]);
 for(const item of status.requirements){if(typeof item.id!=="string"||!allowed.has(item.status))throw new Error("BUILD_STATUS_ENTRY_INVALID");}
 const done=status.requirements.filter(x=>x.status==="DONE").length;
