@@ -28,6 +28,10 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Verify approved source ref
+        shell: bash
+        run: test "$GITHUB_REF" = "refs/heads/main"
+
       - name: Checkout Runner repository only
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
