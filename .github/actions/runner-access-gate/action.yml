@@ -1,0 +1,8 @@
+name: Runner OIDC Access Gate
+description: Verify GitHub-signed caller identity against the Runner Owner allowlist.
+runs:
+  using: composite
+  steps:
+    - name: Verify signed caller identity
+      shell: bash
+      run: node "${{ github.action_path }}/verify-oidc.mjs"

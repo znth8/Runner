@@ -4,13 +4,13 @@ import {readFile} from "node:fs/promises";
 
 const workflow=await readFile(new URL("../consumer-workflow.example.yml",import.meta.url),"utf8");
 
-test("consumer workflow is pinned to the Runner-managed self-hosted worker contract",()=>{
- assert.match(workflow,/runs-on:\s*\[self-hosted,\s*linux,/);
- assert.match(workflow,/RUNNER_ENVIRONMENT/);
- assert.match(workflow,/RUNNER_NAME/);
+test("private consumer workflow is a dispatch-only wrapper for the public Runner-hosted build",()=>{
  assert.match(workflow,/^run-name:\s*\$\{\{ inputs\.kit_job_id \}\}$/m);
+ assert.match(workflow,/uses:\s*znth8\/Runner\/\.github\/workflows\/runner-build\.yml@main/);
+ assert.match(workflow,/kit_job_id/);
  assert.match(workflow,/kit_runner_label/);
- assert.match(workflow,/kit-host-\[a-f0-9\]\{32\}/);
+ assert.doesNotMatch(workflow,/runs-on:/);
  assert.doesNotMatch(workflow,/ubuntu-latest/);
  assert.doesNotMatch(workflow,/pull_request:/);
+ assert.doesNotMatch(workflow,/actions\/checkout/);
 });

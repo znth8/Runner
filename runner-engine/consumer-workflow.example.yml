@@ -9,7 +9,7 @@ on:
         required: true
         type: string
       kit_runner_label:
-        description: Repository-scoped Runner worker label
+        description: Unique Runner-host ephemeral worker label
         required: true
         type: string
 
@@ -18,33 +18,11 @@ permissions:
 
 jobs:
   build:
-    # Deliberately self-hosted: the actual compute is the ephemeral worker on the Runner host.
-    runs-on: [self-hosted, linux, "${{ inputs.kit_runner_label }}"]
-    timeout-minutes: 30
-    steps:
-      - name: Assert execution is on the Runner host
-        shell: bash
-        env:
-          RUNNER_REQUESTED_LABEL: ${{ inputs.kit_runner_label }}
-        run: |
-          set -euo pipefail
-          if [[ "${RUNNER_ENVIRONMENT:-}" != "self-hosted" ]]; then
-            echo "Refusing to build: this job is not running on a self-hosted worker." >&2
-            exit 1
-          fi
-          if [[ ! "${RUNNER_REQUESTED_LABEL:-}" =~ ^kit-host-[a-f0-9]{32}$ ]]; then
-            echo "Refusing to build: dispatch did not target a unique Runner worker." >&2
-            exit 1
-          fi
-          if [[ ! "${RUNNER_NAME:-}" =~ ^kit-[a-f0-9]{8}$ ]]; then
-            echo "Refusing to build: this is not a Runner-managed ephemeral worker." >&2
-            exit 1
-          fi
-          echo "Verified Runner-host execution on ${RUNNER_NAME}."
-      - name: Checkout private repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Build and test
-        shell: bash
-        run: ./ci/build.sh
+    # This wrapper carries job metadata only. The reusable workflow runs on Runner-host hardware.
+    uses: znth8/Runner/.github/workflows/runner-build.yml@main
+    with:
+      kit_job_id: ${{ inputs.kit_job_id }}
+      kit_runner_label: ${{ inputs.kit_runner_label }}
+      node-version: "22"
+      working-directory: "."
+      run-tests: true

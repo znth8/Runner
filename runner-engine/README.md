@@ -44,7 +44,7 @@ A successful GitHub Actions job proves the source can build and test on a tempor
 
 The host daemon provisions one ephemeral GitHub Actions self-hosted worker inside a Docker container on the Runner host, on demand for an allowlisted private repository. Each worker has a fresh, unique execution label and handles at most one dispatched job. The daemon never dispatches a second job to a worker that already has an in-flight job. After the job completes, the host removes the old worker and provisions a new worker for the next queued job; when no jobs are active, it scales the worker count down to zero. The private repository's workflow is only a dispatch/recording envelope; the actual build/test command executes inside the ephemeral Docker worker on the Runner host. Workflow history, logs, and artifacts remain attached to the private consumer repository.
 
-The Runner Engine CI workflow uses temporary GitHub-hosted compute only to build and test this public source repository. That CI job is not a customer build and is **not** the remote Runner execution path.
+The Runner Engine CI workflow uses temporary GitHub-hosted compute only to validate the public Runner source repository. That CI job is not a customer build and is **not** the remote Runner execution path. The reusable `.github/workflows/runner-build.yml` workflow uses `runs-on: self-hosted` with the unique label passed by the Runner host; customer build/test commands therefore run only on the Runner host.
 
 ### Host-side queue submission and GitHub push intake
 
