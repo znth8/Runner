@@ -4,13 +4,14 @@ Source package for the Runner workflow and optional execution backends. The reco
 
 ## Default private-repository build path
 
-- A private repository runs the small `runner-engine/consumer-workflow.example.yml` workflow from its Actions tab.
+- A private repository runs a manual `workflow_dispatch` workflow.
 - The consumer calls `.github/workflows/runner-build.yml` from this public repository.
 - The reusable workflow runs on `ubuntu-latest` in the **caller's GitHub Actions context**. GitHub checks out the caller's private repository into the temporary runner.
-- A signed GitHub OIDC admission action checks the caller's actor, repository ID, owner ID, and called-workflow reference before checkout.
-- The build uses Node.js and npm, then optionally uploads the selected output path as an artifact in the private caller's workflow run.
+- A signed GitHub OIDC admission action checks the caller's actor, immutable repository ID, owner ID, and called-workflow reference before checkout.
+- Each private caller provides its own working directory, toolchain setup, install, build, and test commands.
+- Selected build output can optionally be uploaded as an artifact in the private caller's workflow run.
 
-No external server, Docker host, GitHub App, push webhook, Google Drive, or separate task queue is required for this standard path. GitHub Actions provides both the queue and the compute. The sample is manual-dispatch only to keep Actions usage predictable.
+No external server, Docker host, GitHub App, push webhook, Google Drive, or separate task queue is required for this standard path. GitHub Actions provides both the queue and compute. Manual dispatch keeps Actions usage predictable.
 
 ## Build and test this source package
 
@@ -36,9 +37,9 @@ The reusable workflow:
 - Restricts the token to `contents: read` and `id-token: write`.
 - Does not persist checkout credentials.
 - Does not receive application secrets.
-- Executes only inside a temporary GitHub-hosted runner; the private repository remains the artifact and run-history owner.
+- Executes only inside a temporary GitHub-hosted runner; the private repository remains the run-history and artifact owner.
 
-Keep the caller allowlist in `.github/actions/runner-access-gate/access-policy.json` narrow. New callers must be added with verified immutable repository and owner IDs.
+Keep the caller allowlist in `.github/actions/runner-access-gate/access-policy.json` narrow. New callers must be added with verified immutable repository and owner IDs. Organization policy must permit public reusable workflows from this repository.
 
 ## Optional advanced self-hosted engine
 
