@@ -326,10 +326,10 @@ export async function requestGitHubOidcToken(
       if (
         errorPayload &&
         typeof errorPayload === "object" &&
-        typeof errorPayload.error === "string" &&
-        /^[A-Za-z0-9_.-]{1,80}$/.test(errorPayload.error)
+        typeof errorPayload.errorMessage === "string" &&
+        /^[A-Za-z0-9 .,_'-]{1,160}$/.test(errorPayload.errorMessage)
       ) {
-        providerCode = errorPayload.error;
+        providerCode = errorPayload.errorMessage;
       }
     } catch {
       // Do not log raw provider response bodies or credentials.
