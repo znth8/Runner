@@ -24,10 +24,16 @@ jobs:
     steps:
       - name: Assert execution is on the Runner host
         shell: bash
+        env:
+          RUNNER_REQUESTED_LABEL: ${{ inputs.kit_runner_label }}
         run: |
           set -euo pipefail
           if [[ "${RUNNER_ENVIRONMENT:-}" != "self-hosted" ]]; then
             echo "Refusing to build: this job is not running on a self-hosted worker." >&2
+            exit 1
+          fi
+          if [[ ! "${RUNNER_REQUESTED_LABEL:-}" =~ ^kit-host-[a-f0-9]{32}$ ]]; then
+            echo "Refusing to build: dispatch did not target a unique Runner worker." >&2
             exit 1
           fi
           if [[ ! "${RUNNER_NAME:-}" =~ ^kit-[a-f0-9]{8}$ ]]; then
