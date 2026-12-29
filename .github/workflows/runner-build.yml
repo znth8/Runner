@@ -1,38 +1,30 @@
-name: Runner Host Build
+name: Runner GitHub-hosted Build
 
 on:
   workflow_call:
     inputs:
-      kit_job_id:
-        description: Runner host queue job identifier
-        required: true
-        type: string
-      kit_runner_label:
-        description: Unique Runner-host ephemeral worker label
-        required: true
-        type: string
-      node_version:
+      node-version:
         description: Node.js version
         required: false
         type: string
         default: "22"
-      working_directory:
+      working-directory:
         description: Directory containing the Node.js project, relative to repository root
         required: false
         type: string
         default: "."
-      run_tests:
+      run-tests:
         description: Run the repository test script after build preparation
         required: false
         type: boolean
         default: true
       artifact_path:
-        description: Optional output path to upload into this private repository's workflow run
+        description: Optional output path to upload as an artifact in the caller repository
         required: false
         type: string
         default: ""
       artifact_name:
-        description: Name for the private-repository result artifact
+        description: Name of the result artifact
         required: false
         type: string
         default: "runner-output"
@@ -41,49 +33,27 @@ on:
         description: Overall workflow result
         value: ${{ jobs.build.outputs.result }}
 
+# The reusable workflow runs on the caller repository's GitHub-hosted runner.
+# The caller must grant id-token: write for the closed OIDC admission check.
 permissions:
   contents: read
-
-concurrency:
-  group: runner-host-build-${{ github.repository }}-${{ inputs.kit_job_id }}
-  cancel-in-progress: false
+  id-token: write
 
 jobs:
   build:
-    name: Build on Runner host
-    runs-on: [self-hosted, linux, "${{ inputs.kit_runner_label }}"]
+    name: Build on GitHub-hosted runner
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+      id-token: write
     outputs:
       result: ${{ steps.result.outputs.status }}
     steps:
-      - name: Assert execution is on the Runner host
-        shell: bash
-        env:
-          RUNNER_REQUESTED_LABEL: ${{ inputs.kit_runner_label }}
-          KIT_JOB_ID: ${{ inputs.kit_job_id }}
-        run: |
-          set -euo pipefail
-          if [[ "${RUNNER_ENVIRONMENT:-}" != "self-hosted" ]]; then
-            echo "Refusing to build: this is not a self-hosted Runner host worker." >&2
-            exit 1
-          fi
-          if [[ ! "${RUNNER_NAME:-}" =~ ^kit-[a-f0-9]{8}$ ]]; then
-            echo "Refusing to build: this is not a Runner-managed ephemeral worker." >&2
-            exit 1
-          fi
-          if [[ ! "${RUNNER_REQUESTED_LABEL:-}" =~ ^kit-host-[a-f0-9]{32}$ ]]; then
-            echo "Refusing to build: dispatch did not target a unique Runner worker." >&2
-            exit 1
-          fi
-          if [[ ! "${KIT_JOB_ID:-}" =~ ^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$ ]]; then
-            echo "Refusing to build: invalid Runner queue job ID." >&2
-            exit 1
-          fi
-          echo "Verified Runner-host execution on ${RUNNER_NAME}."
+      - name: Verify caller identity with signed GitHub OIDC
+        uses: $/.github/actions/runner-access-gate
 
-      - name: Checkout private repository
+      - name: Checkout private caller repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -91,11 +61,11 @@ jobs:
       - name: Validate project directory
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working_directory }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
           case "$WORKING_DIRECTORY" in
-            ""|/*|*..* ) echo "Invalid working_directory"; exit 1 ;;
+            ""|/*|*..* ) echo "Invalid working-directory"; exit 1 ;;
           esac
           test -d "$WORKING_DIRECTORY"
           test -f "$WORKING_DIRECTORY/package.json"
@@ -103,27 +73,27 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: ${{ inputs.node_version }}
+          node-version: ${{ inputs.node-version }}
           package-manager-cache: false
 
       - name: Install dependencies
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working_directory }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
           if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
-            npm ci --ignore-scripts
+            npm ci
           else
-            npm install --ignore-scripts
+            npm install
           fi
 
       - name: Build
         id: build
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working_directory }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
@@ -135,10 +105,10 @@ jobs:
 
       - name: Test
         id: test
-        if: inputs.run_tests
+        if: inputs.run-tests
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working_directory }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
@@ -148,7 +118,7 @@ jobs:
             echo "No test script declared; tests skipped."
           fi
 
-      - name: Upload result artifact to the private repository
+      - name: Upload output artifact to the private caller repository
         if: inputs.artifact_path != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
