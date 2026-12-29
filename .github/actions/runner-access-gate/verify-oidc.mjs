@@ -320,7 +320,23 @@ export async function requestGitHubOidcToken(
     fail("GitHub Actions OIDC token request failed.");
   }
   if (!response?.ok) {
-    fail(`GitHub Actions OIDC token request was denied (HTTP ${response?.status ?? "unknown"}).`);
+    let providerCode = "unavailable";
+    try {
+      const errorPayload = await response.json();
+      if (
+        errorPayload &&
+        typeof errorPayload === "object" &&
+        typeof errorPayload.error === "string" &&
+        /^[A-Za-z0-9_.-]{1,80}$/.test(errorPayload.error)
+      ) {
+        providerCode = errorPayload.error;
+      }
+    } catch {
+      // Do not log raw provider response bodies or credentials.
+    }
+    fail(
+      `GitHub Actions OIDC token request was denied (HTTP ${response?.status ?? "unknown"}, code=${providerCode}).`,
+    );
   }
 
   let payload;
