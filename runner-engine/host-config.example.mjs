@@ -1,5 +1,6 @@
 import {readFile,mkdir,appendFile,chmod,stat} from "node:fs/promises";
 import {dirname,isAbsolute} from "node:path";
+import {assertRunnerOnlyProfiles, RUNNER_REPOSITORY} from "./runner-scope.js";
 
 function requiredPath(name) {
  const value=process.env[name];
@@ -14,6 +15,7 @@ export async function createHostConfig() {
  const webhookPolicyPath=process.env.KIT_RUNNER_WEBHOOK_POLICY_FILE||null;
  const webhookSecretPath=process.env.KIT_RUNNER_GITHUB_WEBHOOK_SECRET_FILE||null;
  if(Boolean(webhookPolicyPath)!==Boolean(webhookSecretPath))throw new Error("WEBHOOK_POLICY_AND_SECRET_MUST_BE_CONFIGURED_TOGETHER");
+ if(webhookPolicyPath)throw new Error("PUSH_WEBHOOK_DISABLED_FOR_PERSONAL_OWNER_REPOSITORY");
  let webhookPolicy=null,webhookSecretProvider=null,webhookPort=8787;
  if(webhookPolicyPath){
   if(!isAbsolute(webhookPolicyPath)||!isAbsolute(webhookSecretPath))throw new Error("WEBHOOK_CONFIG_PATHS_MUST_BE_ABSOLUTE");
@@ -33,7 +35,10 @@ export async function createHostConfig() {
  const queuePath=process.env.KIT_RUNNER_QUEUE_FILE||"/var/lib/kit-runner/jobs.json";
  const targets=JSON.parse(await readFile(targetsPath,"utf8"));
  const installations=JSON.parse(await readFile(installationsPath,"utf8"));
- if(!Array.isArray(targets.repositories)||!targets.repositories.length||!installations||typeof installations!=="object")throw new Error("HOST_TARGETS_OR_INSTALLATIONS_INVALID");
+ if(!targets||targets.schemaVersion!==1||!Array.isArray(targets.repositories)||!installations||typeof installations!=="object"||Array.isArray(installations))throw new Error("HOST_TARGETS_OR_INSTALLATIONS_INVALID");
+ assertRunnerOnlyProfiles(targets.repositories);
+ const installationKeys=Object.keys(installations);
+ if(installationKeys.length!==1||installationKeys[0]!==RUNNER_REPOSITORY||!/^[0-9]+$/.test(String(installations[RUNNER_REPOSITORY]??"")))throw new Error("RUNNER_GITHUB_APP_INSTALLATION_SCOPE_INVALID");
  for(const p of targets.repositories){if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository??"")||!Array.isArray(p.labels)||!p.labels.length||p.labels.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]{1,64}$/.test(x))||!Array.isArray(p.allowedEgressHosts)||!p.allowedEgressHosts.length||!Array.isArray(p.allowedWorkflows)||!p.allowedWorkflows.length||p.allowedWorkflows.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]+\.ya?ml$/.test(x))||!p.resources||!Number.isInteger(p.resources.cpu)||p.resources.cpu<1||p.resources.cpu>16||!Number.isInteger(p.resources.memoryMb)||p.resources.memoryMb<512||p.resources.memoryMb>65536||!Number.isInteger(p.resources.pidsLimit)||p.resources.pidsLimit<32||p.resources.pidsLimit>4096||!/^\d+$/.test(String(installations[p.repository]??"")))throw new Error("HOST_REPOSITORY_PROFILE_INVALID");}
  await mkdir(dirname(auditPath),{recursive:true,mode:0o700});
  const audit={
