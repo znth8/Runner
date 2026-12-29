@@ -31,7 +31,7 @@ if(command==="enqueue") {
  if(!profile.allowedWorkflows.includes(workflow))throw new Error("WORKFLOW_NOT_ALLOWED");
  if(!profile.labels.includes(label))throw new Error("RUNNER_LABEL_NOT_ALLOWED");
  const timeoutMs=args["timeout-ms"]?Number(args["timeout-ms"]):30*60_000;
- const job=await jobs.enqueue({repository:args.repo,workflow,ref,labels:[label],timeoutMs});
+ const job=await jobs.enqueue({repository:args.repo,workflow,ref,labels:[label],timeoutMs,...(args["idempotency-key"]?{idempotencyKey:args["idempotency-key"]}:{})});
  console.log(JSON.stringify({queued:true,id:job.id,repository:job.repository,workflow:job.workflow,ref:job.ref,runnerLabel:label},null,2));
 } else if(command==="list") {
  const args=flags(process.argv.slice(3)),items=await jobs.list({repository:args.repo,state:args.state});
@@ -43,7 +43,7 @@ if(command==="enqueue") {
  const id=process.argv[3];if(!id)throw new Error("JOB_ID_REQUIRED");
  console.log(JSON.stringify(await jobs.cancel(id),null,2));
 } else {
- console.error("Usage: node runnerctl.mjs enqueue --repo OWNER/REPO --workflow FILE.yml --ref main --label LABEL [--timeout-ms N]");
+ console.error("Usage: node runnerctl.mjs enqueue --repo OWNER/REPO --workflow FILE.yml --ref main --label LABEL [--timeout-ms N] [--idempotency-key KEY]");
  console.error("       node runnerctl.mjs list [--repo OWNER/REPO] [--state queued|dispatching|running|succeeded|failed|cancelled|timed_out]");
  console.error("       node runnerctl.mjs get JOB_ID");
  console.error("       node runnerctl.mjs cancel JOB_ID");
