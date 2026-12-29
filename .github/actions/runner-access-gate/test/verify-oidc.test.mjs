@@ -130,10 +130,23 @@ test("rejects a repository owner ID mismatch", async () => {
   await mustReject({ repository_owner_id: "999999999" }, /repository is not on the Runner allowlist/);
 });
 
+
+test("accepts the access-only workflow used by non-Node caller repositories", async () => {
+  const token = makeToken({
+    job_workflow_ref:
+      "znth8/Runner/.github/workflows/runner-access-check.yml@refs/heads/runner/oidc-access-gate-final-v2",
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repositoryId, "1515873596");
+});
+
 test("rejects a caller-controlled or unrelated workflow instead of the trusted reusable workflow", async () => {
   await mustReject({
     job_workflow_ref: "evil/fork/.github/workflows/runner-build.yml@refs/heads/main",
-  }, /called workflow is not the trusted Runner build workflow/);
+  }, /not an allowlisted Runner reusable workflow/);
 });
 
 test("rejects a workflow reference that is not in the caller repository", async () => {
