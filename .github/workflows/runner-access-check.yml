@@ -1,0 +1,23 @@
+name: Runner Access Check
+
+on:
+  workflow_call:
+
+# The caller must grant id-token: write on the calling job.
+# This workflow performs identity admission only; it does not checkout caller code.
+permissions:
+  id-token: write
+
+jobs:
+  access:
+    name: Verify allowed Runner caller
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Verify signed GitHub caller identity
+        uses: $/.github/actions/runner-access-gate
+
+      - name: Confirm access admission
+        run: echo "Runner access gate accepted this caller. No caller code or secrets were accessed."

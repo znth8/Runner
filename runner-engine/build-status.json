@@ -112,8 +112,8 @@
     },
     {
       "id": "github-actions-free-quota",
-      "status": "BLOCKED",
-      "reason": "Current account allowance and remaining quota not verified."
+      "status": "PARTIAL",
+      "reason": "Standard hosted runners are free for this public repository. Private consumer repositories execute and are billed under their own account plan; their included quota has not been verified."
     },
     {
       "id": "cloudflare-account-quota-and-production-build-approval",
