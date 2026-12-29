@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: znth8/Runner/.github/workflows/runner-build.yml@main
+    uses: znth8/Runner/.github/workflows/runner-build.yml@92e5254a8acef13638f8efc76b4514c920450caa
     with:
       working-directory: "worker"
       node-version: "22"
