@@ -45,7 +45,7 @@ test("invalid idempotency keys are rejected",async()=>{
  const dir=await mkdtemp(join(tmpdir(),"runner-idempotency-"));
  try {
   const queue=await PersistentJobQueue.open({filePath:join(dir,"jobs.json")});
-  await assert.rejects(()=>queue.enqueue(input({idempotencyKey:"bad\\nkey"})),/INVALID_IDEMPOTENCY_KEY/);
+  await assert.rejects(()=>queue.enqueue(input({idempotencyKey:"bad\nkey"})),/INVALID_IDEMPOTENCY_KEY/);
   await assert.rejects(()=>queue.enqueue(input({idempotencyKey:""})),/INVALID_IDEMPOTENCY_KEY/);
  } finally { await rm(dir,{recursive:true,force:true}); }
 });
