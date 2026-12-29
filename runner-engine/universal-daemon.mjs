@@ -1,0 +1,31 @@
+import {pathToFileURL} from "node:url";
+import {resolve,isAbsolute} from "node:path";
+import {CostGuard} from "./cost-guard.js";
+import {ProviderManager} from "./provider-manager.js";
+import {PriorityScheduler} from "./scheduler.js";
+import {PersistentPriorityScheduler} from "./persistent-scheduler.js";
+import {ResourceManager} from "./resource-manager.js";
+import {QuotaManager} from "./quota-manager.js";
+import {RecoveryEngine} from "./recovery.js";
+import {JobDeduplicator} from "./job-deduplication.js";
+import {createUniversalRunnerEngine} from "./universal-engine.js";
+import {createAuditLog} from "./telemetry.js";
+const configPath=process.env.KIT_UNIVERSAL_CONFIG;
+if(!configPath||!isAbsolute(configPath))throw new Error("ABSOLUTE_UNIVERSAL_CONFIG_REQUIRED");
+const configModule=await import(pathToFileURL(resolve(configPath)).href);
+if(typeof configModule.createUniversalConfig!=="function")throw new Error("UNIVERSAL_CONFIG_FACTORY_REQUIRED");
+const config=await configModule.createUniversalConfig();
+if(!Array.isArray(config.providers)||!Array.isArray(config.repositories)||!config.providers.length)throw new Error("UNIVERSAL_CONFIG_INVALID");
+const audit=config.audit||createAuditLog({filePath:config.auditPath||"/var/log/kit-runner/universal-audit.jsonl"});
+const costGuard=new CostGuard({budgetMinor:0,currency:"IDR",providers:config.providers.map(p=>({id:p.id,enabled:p.enabled===true,freeTierVerified:p.freeTierVerified===true,estimatedCostMinor:p.estimatedCostMinor??null,acceptsUntrusted:p.acceptsUntrusted===true}))});
+const providerManager=new ProviderManager({providers:config.providers.map(p=>p.adapter),costGuard,audit});
+const scheduler=config.queuePath?await PersistentPriorityScheduler.open({filePath:config.queuePath,maxQueued:config.maxQueued||1000}):new PriorityScheduler({maxQueued:config.maxQueued||1000});
+const resourceManager=new ResourceManager({limits:config.resourceLimits||{cpu:4,memoryMb:8192,pidsLimit:512,concurrency:2}});
+const quotaManager=new QuotaManager({limits:config.quotaLimits||{}});
+const engine=createUniversalRunnerEngine({providerManager,resourceManager,quotaManager,costGuard,scheduler,deduplicator:new JobDeduplicator(),recovery:new RecoveryEngine(config.recovery||{}),audit,repositoryPolicies:config.repositoryPolicies||{}});
+let stopping=false,busy=false;
+async function tick(){if(busy||stopping)return;busy=true;try{await engine.refreshHealth();await engine.recoverPending();await engine.runNext();for(const job of engine.list())if(["submitted","running"].includes(job.state))await engine.reconcile(job.id);}catch(error){await audit.write({type:"universal.daemon.error",errorCode:String(error?.code||error?.message||"DAEMON_ERROR").slice(0,120)});}finally{busy=false;}}
+const timer=setInterval(()=>void tick(),config.pollIntervalMs||5000);timer.unref?.();
+await audit.write({type:"universal.daemon.started",providers:providerManager.list().map(p=>p.id),repositories:config.repositories.map(p=>p.repository)});
+async function shutdown(signal){if(stopping)return;stopping=true;clearInterval(timer);await audit.write({type:"universal.daemon.stopping",signal});process.exit(0);}
+process.once("SIGTERM",()=>void shutdown("SIGTERM"));process.once("SIGINT",()=>void shutdown("SIGINT"));
