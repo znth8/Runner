@@ -279,3 +279,43 @@ test("fails closed when the caller has not granted id-token permission", async (
     /id-token: write/,
   );
 });
+
+test("accepts the allowlisted private KIT repository and an authorized actor", async () => {
+  const token = makeToken({
+    sub: "repo:znthapex/kit:ref:refs/heads/main",
+    repository: "znthapex/kit",
+    repository_owner: "znthapex",
+    repository_owner_id: "372319149",
+    aud: "https://github.com/znthapex",
+    repository_id: "1506472811",
+    actor: "znth8",
+    actor_id: "194587145",
+    workflow_ref: "znthapex/kit/.github/workflows/runner-build.yml@refs/heads/main",
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repository, "znthapex/kit");
+  assert.equal(result.repositoryId, "1506472811");
+});
+
+test("accepts the allowlisted private Zenith repository and an authorized actor", async () => {
+  const token = makeToken({
+    sub: "repo:ZenithSovereign/zenith:ref:refs/heads/main",
+    repository: "ZenithSovereign/zenith",
+    repository_owner: "ZenithSovereign",
+    repository_owner_id: "373873645",
+    aud: "https://github.com/ZenithSovereign",
+    repository_id: "1476522815",
+    actor: "znth8",
+    actor_id: "194587145",
+    workflow_ref: "ZenithSovereign/zenith/.github/workflows/runner-build.yml@refs/heads/main",
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repository, "ZenithSovereign/zenith");
+  assert.equal(result.repositoryId, "1476522815");
+});
