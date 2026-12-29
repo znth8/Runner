@@ -63,12 +63,12 @@
     {
       "repository": "znthapex/kit",
       "repositoryId": "1506472811",
-      "status": "workflow-installed-manual-acceptance-pending"
+      "status": "workflow-active-manual-run-pending"
     },
     {
       "repository": "ZenithSovereign/zenith",
       "repositoryId": "1476522815",
-      "status": "workflow-installed-manual-acceptance-pending"
+      "status": "workflow-active-manual-run-pending"
     }
   ],
   "externalGates": [
@@ -109,9 +109,11 @@
     }
   ],
   "latestValidation": {
-    "runnerEngineCiRun": 52445313926,
+    "runnerEngineCiRun": 52445852154,
+    "runnerEngineCiRunNumber": 96,
     "runnerEngineCiConclusion": "success",
-    "hostedWorkflowSelfTestRun": 52445171373,
+    "hostedWorkflowSelfTestRun": 52445952461,
+    "hostedWorkflowSelfTestRunNumber": 67,
     "hostedWorkflowSelfTestConclusion": "success",
     "mergedPullRequest": 7,
     "mergeCommit": "92e5254a8acef13638f8efc76b4514c920450caa"
