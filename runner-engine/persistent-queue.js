@@ -25,9 +25,11 @@ export class PersistentJobQueue {
   try{state=JSON.parse(await readFile(this.#filePath,"utf8"));}
   catch(error){if(error?.code==="ENOENT"){this.#jobs.clear();this.#order=[];return;}throw error;}
   if(state.schemaVersion!==1||!Array.isArray(state.jobs)||!Array.isArray(state.order)||state.jobs.length>this.#maxHistory+this.#maxQueued)throw new Error("QUEUE_STATE_INVALID");
-  const jobs=new Map();
+  const jobs=new Map(),idempotencyKeys=new Set();
   for(const job of state.jobs){
    if(!job||typeof job.id!=="string"||!validRepo(job.repository)||typeof job.workflow!=="string"||typeof job.ref!=="string"||!Array.isArray(job.labels)||job.labels.some(x=>typeof x!=="string")||!Number.isInteger(job.attempts)||job.attempts<0||!Number.isInteger(job.timeoutMs)||job.timeoutMs<1000||(!TRANSITIONS[job.state]&&!TERMINAL.has(job.state))||typeof job.updatedAt!=="string")throw new Error("QUEUE_STATE_INVALID");
+   if(job.idempotencyKey!==undefined&&job.idempotencyKey!==null&&(typeof job.idempotencyKey!=="string"||!job.idempotencyKey.trim()||job.idempotencyKey.length>256))throw new Error("QUEUE_STATE_IDEMPOTENCY_KEY_INVALID");
+   if(job.idempotencyKey){const key=job.repository+"\u0000"+job.idempotencyKey;if(idempotencyKeys.has(key))throw new Error("QUEUE_STATE_DUPLICATE_IDEMPOTENCY_KEY");idempotencyKeys.add(key);}
    if(jobs.has(job.id))throw new Error("QUEUE_STATE_DUPLICATE_ID");
    jobs.set(job.id,job);
   }
@@ -76,14 +78,16 @@ export class PersistentJobQueue {
   }catch(error){if(handle)await handle.close().catch(()=>{});await rm(temp,{force:true}).catch(()=>{});throw error;}
  }
  async enqueue(input){return this.#serialize(async()=>{
-  if(this.#order.length>=this.#maxQueued)throw new Error("QUEUE_FULL");
-  const {repository,workflow,ref,labels=[],timeoutMs=1800000}=input??{};
+  const {repository,workflow,ref,labels=[],timeoutMs=1800000,idempotencyKey}=input??{};
   if(!validRepo(repository))throw new Error("INVALID_REPOSITORY");
   if(typeof workflow!=="string"||!workflow||workflow.length>256)throw new Error("INVALID_WORKFLOW");
   if(typeof ref!=="string"||!ref||ref.length>256)throw new Error("INVALID_REF");
   if(!Array.isArray(labels)||labels.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]{1,64}$/.test(x)))throw new Error("INVALID_LABELS");
   if(!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>21600000)throw new Error("INVALID_JOB_TIMEOUT");
-  const now=new Date().toISOString(),job={id:randomUUID(),repository,workflow,ref,labels:[...new Set(labels)],timeoutMs,state:"queued",attempts:0,createdAt:now,updatedAt:now};
+  if(idempotencyKey!==undefined&&(typeof idempotencyKey!=="string"||!idempotencyKey.trim()||idempotencyKey.length>256||/[\\r\\n\\0]/.test(idempotencyKey)))throw new Error("INVALID_IDEMPOTENCY_KEY");
+  if(idempotencyKey){const existing=[...this.#jobs.values()].find(job=>job.repository===repository&&job.idempotencyKey===idempotencyKey);if(existing)return this.#snapshot(existing);}
+  if(this.#order.length>=this.#maxQueued)throw new Error("QUEUE_FULL");
+  const now=new Date().toISOString(),job={id:randomUUID(),repository,workflow,ref,labels:[...new Set(labels)],timeoutMs,...(idempotencyKey?{idempotencyKey}:{}),state:"queued",attempts:0,createdAt:now,updatedAt:now};
   this.#jobs.set(job.id,job);this.#order.push(job.id);
   try{await this.#persist();}catch(error){this.#jobs.delete(job.id);this.#order=this.#order.filter(id=>id!==job.id);throw error;}
   return this.#snapshot(job);
