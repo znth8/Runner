@@ -59,6 +59,35 @@ test("Runner manager replaces an exhausted ephemeral worker with a different exe
  assert.match(second.executionLabel,/^kit-host-[a-f0-9]{32}$/);
 });
 
+test("Runner manager health checks only inspect workers for the requested repository",async()=>{
+ const registrations=new Map(),inspected=[];
+ const github={
+  createRegistrationToken:async()=>({token:"registration-token-for-test",expiresAt:new Date(Date.now()+60000).toISOString()}),
+  listRunners:async repository=>{
+   const worker=registrations.get(repository);
+   return worker?[{id:worker.id,name:worker.name,status:"online"}]:[];
+  },
+  removeRunner:async()=>null
+ };
+ const provider={
+  provision:async args=>{
+   const instance={id:args.runnerName,name:args.runnerName,repository:args.repository};
+   registrations.set(args.repository,instance);
+   return instance;
+  },
+  inspect:async instance=>{inspected.push(instance.repository);return {healthy:true};},
+  stop:async()=>{},
+  remove:async()=>{},
+  listManaged:async()=>[]
+ };
+ const manager=createRunnerManager({github,provider,audit:{write:async()=>{}}});
+ await manager.provision("owner/private-a",["kit-private"]);
+ await manager.provision("owner/private-b",["kit-private"]);
+ inspected.length=0;
+ await manager.healthCheck("owner/private-a");
+ assert.deepEqual(inspected,["owner/private-a"]);
+});
+
 test("recovery marks legacy workers with a shared profile label unhealthy",async()=>{
  const executionLabel="kit-host-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
  const instance={id:"worker-legacy",name:"kit-76543210",repository:"owner/private-app",containerName:"kit-runner-legacy",volume:"kit-ws-legacy"};
