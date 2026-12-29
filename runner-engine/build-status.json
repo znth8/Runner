@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 3,
   "scope": "Runner-owned repo-local engine and artifact production only",
   "ownerRepository": {
     "name": "znth8/Runner",
@@ -45,26 +45,20 @@
       "status": "DONE"
     },
     {
+      "id": "immutable-repository-scope-guard",
+      "status": "DONE"
+    },
+    {
       "id": "github-hosted-compute-adapter",
       "status": "DONE"
     },
     {
-      "id": "repo-local-engine-modules",
-      "status": "PARTIAL",
-      "note": "Modules exist; full GitHub-hosted orchestration integration and durable queue semantics remain to be completed and verified."
+      "id": "github-hosted-manual-build-workflow",
+      "status": "DONE"
     },
     {
-      "id": "self-hosted-host-dependency-removal",
-      "status": "DONE",
-      "note": "Self-hosted path is no longer an approved operational dependency; legacy source retained."
-    },
-    {
-      "id": "factory-task-interface",
-      "status": "NOT_CONNECTED"
-    },
-    {
-      "id": "kit-artifact-and-log-transfer",
-      "status": "NOT_CONNECTED"
+      "id": "self-hosted-host-not-required-for-approved-path",
+      "status": "DONE"
     }
   ],
   "costPolicy": {
@@ -95,6 +89,29 @@
     "currentBranchValidation": "PENDING_CHANGE_BRANCH_VALIDATION"
   },
   "blocked": [
+    {
+      "id": "github-native-durable-queue-and-task-state",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "factory-to-runner-task-interface",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "runner-to-kit-artifact-transfer",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "runner-to-kit-log-transfer",
+      "status": "NOT_CONNECTED"
+    }
+  ],
+  "externalGates": [
+    {
+      "id": "github-hosted-repo-engine-orchestration-integration",
+      "status": "PARTIAL",
+      "note": "The engine modules exist, but the hosted workflow still invokes build, build gate, and tests directly; engine-owned task orchestration is not yet wired end-to-end."
+    },
     {
       "id": "github-native-durable-queue-and-task-state",
       "status": "NOT_IMPLEMENTED"
