@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "repositories": [
+    {
+      "repository": "ZenithSovereign/zenith",
+      "runnerNamePrefix": "kit-zenith",
+      "labels": [
+        "zenith-build"
+      ],
+      "desiredRunners": 1,
+      "resources": {
+        "cpu": 2,
+        "memoryMb": 4096,
+        "pidsLimit": 256,
+        "jobTimeoutMinutes": 30
+      },
+      "network": "kit-egress-zenithsovereign-zenith-c3395a25",
+      "allowedWorkflows": [
+        "kit-runner-build.yml"
+      ],
+      "allowedEgressHosts": [
+        "github.com",
+        "api.github.com",
+        "*.actions.githubusercontent.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "objects-origin.githubusercontent.com",
+        "github-registry-files.githubusercontent.com",
+        "raw.githubusercontent.com",
+        "pkg.actions.githubusercontent.com",
+        "pipelines.actions.githubusercontent.com",
+        "results-receiver.actions.githubusercontent.com",
+        "*.blob.core.windows.net",
+        "github-releases.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "nodejs.org",
+        "registry.npmjs.org",
+        "npmjs.com"
+      ],
+      "workspaceVolumeIsolation": "per-runner-ephemeral",
+      "allowProductionSecrets": false,
+      "allowUntrustedPullRequests": false,
+      "allowProductionDeployment": false
+    },
+    {
+      "repository": "znthapex/kit",
+      "runnerNamePrefix": "kit-self-build",
+      "labels": [
+        "kit-build"
+      ],
+      "desiredRunners": 1,
+      "resources": {
+        "cpu": 2,
+        "memoryMb": 4096,
+        "pidsLimit": 256,
+        "jobTimeoutMinutes": 30
+      },
+      "network": "kit-egress-nznth-kit-684e413a",
+      "allowedWorkflows": [
+        "kit-runner-engine-build.yml"
+      ],
+      "allowedEgressHosts": [
+        "github.com",
+        "api.github.com",
+        "*.actions.githubusercontent.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "objects-origin.githubusercontent.com",
+        "github-registry-files.githubusercontent.com",
+        "raw.githubusercontent.com",
+        "pkg.actions.githubusercontent.com",
+        "pipelines.actions.githubusercontent.com",
+        "results-receiver.actions.githubusercontent.com",
+        "*.blob.core.windows.net",
+        "github-releases.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "nodejs.org",
+        "registry.npmjs.org",
+        "npmjs.com"
+      ],
+      "workspaceVolumeIsolation": "per-runner-ephemeral",
+      "allowProductionSecrets": false,
+      "allowUntrustedPullRequests": false,
+      "allowProductionDeployment": false
+    }
+  ],
+  "hostRequirements": {
+    "os": "linux",
+    "dockerEngine": true,
+    "repositoryScopedGitHubAppInstallation": true,
+    "repositorySpecificEgressFirewall": true,
+    "filesystemProjectQuota": true,
+    "durableAuditSink": true
+  }
+}
