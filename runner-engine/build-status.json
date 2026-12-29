@@ -95,7 +95,8 @@
       "runId": 52470082243,
       "conclusion": "success",
       "headSha": "31c45609d81936f4f0dbf8d9369be1661d92b0d0",
-      "note": "Last observed engine CI for unchanged engine source before this branch."
+      "note": "Last observed engine CI for unchanged engine source before this branch.",
+      "runNumber": 96
     },
     "hostedWorkflowSelfTest": {
       "runId": 52474729200,
