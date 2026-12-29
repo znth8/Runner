@@ -36,7 +36,7 @@ function makeClaims(overrides = {}) {
     workflow_ref:
       "znth8/Runner/.github/workflows/runner-selftest.yml@refs/heads/runner/oidc-access-gate-v1",
     job_workflow_ref:
-      "znth8/Runner/.github/workflows/runner-build.yml@refs/heads/runner/oidc-access-gate-v1",
+      "znth8/Runner/.github/workflows/runner-access-check.yml@refs/heads/runner/host-only-execution-timeouts-v1",
     event_name: "push",
     ref: "refs/heads/runner/oidc-access-gate-v1",
     run_id: "42",
@@ -135,7 +135,7 @@ test("rejects a repository owner ID mismatch", async () => {
 test("accepts the access-only workflow used by non-Node caller repositories", async () => {
   const token = makeToken({
     job_workflow_ref:
-      "znth8/Runner/.github/workflows/runner-access-check.yml@refs/heads/runner/oidc-access-gate-final-v2",
+      "znth8/Runner/.github/workflows/runner-access-check.yml@refs/heads/runner/host-only-execution-timeouts-v1",
   });
   const result = await verifyGitHubOidcToken(token, policy, {
     fetchImpl: jwksFetch(),
@@ -211,7 +211,7 @@ test("rejects a token whose declared lifetime exceeds the bound", async () => {
 test("rejects an invalid called-workflow ref", async () => {
   await mustReject({
     job_workflow_ref:
-      "znth8/Runner/.github/workflows/runner-build.yml@refs/heads/../attacker",
+      "znth8/Runner/.github/workflows/runner-access-check.yml@refs/heads/../attacker",
   }, /called Runner workflow ref is invalid/);
 });
 
