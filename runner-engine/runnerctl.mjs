@@ -29,6 +29,7 @@ if(command==="enqueue") {
  if(!profile)throw new Error("REPOSITORY_NOT_ALLOWED");
  const workflow=args.workflow,ref=args.ref||"main",label=args.label||profile.runnerLabel||profile.labels[0];
  if(!profile.allowedWorkflows.includes(workflow))throw new Error("WORKFLOW_NOT_ALLOWED");
+ if(!Array.isArray(profile.allowedRefs)||!profile.allowedRefs.includes(ref))throw new Error("RUNNER_REF_NOT_ALLOWED");
  if(!profile.labels.includes(label))throw new Error("RUNNER_LABEL_NOT_ALLOWED");
  const timeoutMs=args["timeout-ms"]?Number(args["timeout-ms"]):30*60_000;
  const job=await jobs.enqueue({repository:args.repo,workflow,ref,labels:[label],timeoutMs,...(args["idempotency-key"]?{idempotencyKey:args["idempotency-key"]}:{})});
