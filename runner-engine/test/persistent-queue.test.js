@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {PersistentJobQueue} from "../persistent-queue.js";
+
+const input=(overrides={})=>({
+ repository:"owner/private-app",
+ workflow:"build.yml",
+ ref:"main",
+ labels:["kit-private"],
+ idempotencyKey:"commit:abc123:build",
+ ...overrides
+});
+
+test("persistent queue deduplicates concurrent submissions per repository",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"runner-idempotency-"));
+ const file=join(dir,"jobs.json");
+ try {
+  const first=await PersistentJobQueue.open({filePath:file});
+  const second=await PersistentJobQueue.open({filePath:file});
+  const [a,b]=await Promise.all([first.enqueue(input()),second.enqueue(input())]);
+  assert.equal(a.id,b.id);
+  assert.equal((await first.list({repository:"owner/private-app"})).length,1);
+ } finally { await rm(dir,{recursive:true,force:true}); }
+});
+
+test("idempotency keys are isolated by repository and survive restart",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"runner-idempotency-"));
+ const file=join(dir,"jobs.json");
+ try {
+  const queue=await PersistentJobQueue.open({filePath:file});
+  const a=await queue.enqueue(input());
+  const b=await queue.enqueue(input({repository:"owner/another-private-app"}));
+  assert.notEqual(a.id,b.id);
+  const restarted=await PersistentJobQueue.open({filePath:file});
+  const duplicate=await restarted.enqueue(input());
+  assert.equal(duplicate.id,a.id);
+  assert.equal((await restarted.list({repository:"owner/another-private-app"})).length,1);
+ } finally { await rm(dir,{recursive:true,force:true}); }
+});
+
+test("invalid idempotency keys are rejected",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"runner-idempotency-"));
+ try {
+  const queue=await PersistentJobQueue.open({filePath:join(dir,"jobs.json")});
+  await assert.rejects(()=>queue.enqueue(input({idempotencyKey:"bad\\nkey"})),/INVALID_IDEMPOTENCY_KEY/);
+  await assert.rejects(()=>queue.enqueue(input({idempotencyKey:""})),/INVALID_IDEMPOTENCY_KEY/);
+ } finally { await rm(dir,{recursive:true,force:true}); }
+});
