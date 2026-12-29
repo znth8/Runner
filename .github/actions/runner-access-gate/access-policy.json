@@ -1,7 +1,6 @@
 {
   "schemaVersion": 1,
   "issuer": "https://token.actions.githubusercontent.com",
-  "audience": "https://github.com/znth8/Runner",
   "allowedActorIds": [
     "194587145",
     "372102339"
@@ -11,13 +10,15 @@
       "repository": "znth8/Runner",
       "repositoryId": "1515873596",
       "repositoryOwner": "znth8",
-      "repositoryOwnerId": "194587145"
+      "repositoryOwnerId": "194587145",
+      "audience": "https://github.com/znth8"
     },
     {
       "repository": "znthapex/coven",
       "repositoryId": "1513940625",
       "repositoryOwner": "znthapex",
-      "repositoryOwnerId": "372319149"
+      "repositoryOwnerId": "372319149",
+      "audience": "https://github.com/znthapex"
     }
   ],
   "workflowRefPrefixes": [
