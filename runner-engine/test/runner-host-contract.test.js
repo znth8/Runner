@@ -10,6 +10,7 @@ test("consumer workflow is pinned to the Runner-managed self-hosted worker contr
  assert.match(workflow,/RUNNER_NAME/);
  assert.match(workflow,/^run-name:\s*\$\{\{ inputs\.kit_job_id \}\}$/m);
  assert.match(workflow,/kit_runner_label/);
+ assert.match(workflow,/kit-host-\[a-f0-9\]\{32\}/);
  assert.doesNotMatch(workflow,/ubuntu-latest/);
  assert.doesNotMatch(workflow,/pull_request:/);
 });
