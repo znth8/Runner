@@ -38,7 +38,6 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
   return locked(r.repository,async()=>{
    r.state="removing";
    try {
-    if(typeof provider.logs==="function"){const output=await provider.logs(r.instance,250).catch(()=>"");if(output)await record("runner.diagnostic_log",{runnerId:id,repository:r.repository,output:String(output).slice(-100000)});}
     await provider.stop(r.instance);
     const known=await github.listRunners(r.repository);
     const registered=known.find(x=>x.name===r.instance.name);
