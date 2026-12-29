@@ -49,3 +49,12 @@ test("invalid idempotency keys are rejected",async()=>{
   await assert.rejects(()=>queue.enqueue(input({idempotencyKey:""})),/INVALID_IDEMPOTENCY_KEY/);
  } finally { await rm(dir,{recursive:true,force:true}); }
 });
+
+test("reusing an idempotency key for different work is rejected",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"runner-idempotency-"));
+ try {
+  const queue=await PersistentJobQueue.open({filePath:join(dir,"jobs.json")});
+  await queue.enqueue(input());
+  await assert.rejects(()=>queue.enqueue(input({ref:"release"})),/IDEMPOTENCY_KEY_CONFLICT/);
+ } finally { await rm(dir,{recursive:true,force:true}); }
+});
