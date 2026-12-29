@@ -12,6 +12,15 @@ on:
       - ".github/workflows/runner-build.yml"
       - ".github/workflows/runner-selftest.yml"
       - "runner-engine/consumer-workflow.example.yml"
+  pull_request:
+    paths:
+      - "RUNNER_USAGE_POLICY.md"
+      - "README.md"
+      - ".github/actions/runner-access-gate/**"
+      - ".github/workflows/runner-access-check.yml"
+      - ".github/workflows/runner-build.yml"
+      - ".github/workflows/runner-selftest.yml"
+      - "runner-engine/consumer-workflow.example.yml"
   workflow_dispatch:
 
 permissions:
