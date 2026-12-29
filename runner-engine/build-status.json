@@ -80,13 +80,22 @@
   },
   "latestValidation": {
     "runnerEngineCi": {
-      "runId": 52479443652,
+      "runId": 52563523009,
       "conclusion": "success",
-      "headSha": "8cbd120097f599b3b0ec5a3d64339c4b1a9bc7e7",
-      "runNumber": 108,
-      "note": "Main-branch validation before current architecture alignment."
+      "headSha": "18c648b0280821573bb39db62b69c90cf3996725",
+      "url": "https://github.com/znth8/Runner/actions/runs/52563523009",
+      "tests": {
+        "passed": 93,
+        "failed": 0,
+        "skipped": 0
+      },
+      "checks": [
+        "Build",
+        "Build gate",
+        "Tests"
+      ]
     },
-    "currentBranchValidation": "PENDING_CHANGE_BRANCH_VALIDATION"
+    "currentBranchValidation": "PASSED"
   },
   "blocked": [
     {
