@@ -29,6 +29,6 @@ test("read-only Runner workers provide an ephemeral writable home for tool cache
 const daemon=await readFile(new URL("../daemon.mjs",import.meta.url),"utf8");
 
 test("host daemon does not run a competing job reconciliation monitor",()=>{
- assert.doesNotMatch(daemon,/jobs\\.startMonitor/);
- assert.doesNotMatch(daemon,/jobs\\.stopMonitor/);
+ assert.doesNotMatch(daemon,/jobs\.startMonitor/);
+ assert.doesNotMatch(daemon,/jobs\.stopMonitor/);
 });
