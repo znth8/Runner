@@ -1,29 +1,28 @@
-name: Runner Host Build
-run-name: ${{ inputs.kit_job_id }}
+name: Runner Build
+run-name: Runner build
 
 on:
   workflow_dispatch:
     inputs:
-      kit_job_id:
-        description: Runner queue job identifier
-        required: true
+      artifact_path:
+        description: Optional output directory or file to attach to this workflow run
+        required: false
         type: string
-      kit_runner_label:
-        description: Unique Runner-host ephemeral worker label
-        required: true
-        type: string
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
   build:
-    # This wrapper carries job metadata only. The reusable workflow runs on Runner-host hardware.
+    name: Build using GitHub-hosted compute
+    permissions:
+      contents: read
+      id-token: write
     uses: znth8/Runner/.github/workflows/runner-build.yml@main
     with:
-      kit_job_id: ${{ inputs.kit_job_id }}
-      kit_runner_label: ${{ inputs.kit_runner_label }}
-      node_version: "22"
-      working_directory: "."
-      run_tests: true
-      # Set artifact_path for a project-specific output directory, for example "dist/".
+      node-version: "22"
+      working-directory: "."
+      run-tests: true
+      artifact_path: ${{ inputs.artifact_path }}
+      artifact_name: runner-output
