@@ -195,7 +195,7 @@ test("rejects a subject that does not bind the caller repository", async () => {
 
 test("rejects issuer and audience mismatches", async () => {
   await mustReject({ iss: "https://evil.example" }, /issuer mismatch/);
-  await mustReject({ aud: "https://github.com/other" }, /audience mismatch/);
+  await mustReject({ aud: "https://github.com/other" }, /audience does not match/);
 });
 
 test("rejects expired, not-yet-valid and future-issued tokens", async () => {
