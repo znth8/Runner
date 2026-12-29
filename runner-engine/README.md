@@ -44,11 +44,11 @@ A successful GitHub Actions job proves the source can build and test on a tempor
 
 The host daemon provisions ephemeral GitHub Actions self-hosted runners inside Docker containers on the Runner host. It registers each runner to one explicitly allowlisted private repository. The private repository's selected workflow is dispatched through the GitHub API and executes on that host; it does not execute on the reusable workflow's `ubuntu-latest` runner. Workflow history, logs, and artifacts remain attached to the private consumer repository.
 
-The reusable workflow in `.github/workflows/runner-build.yml` is a separate convenience build helper. It runs on GitHub-hosted compute in the caller repository and is **not** the remote Runner execution path.
+The Runner Engine CI workflow uses temporary GitHub-hosted compute only to build and test this public source repository. That CI job is not a customer build and is **not** the remote Runner execution path.
 
 ### Host-side queue submission (current interface)
 
-The current supported submission interface is the host-side CLI. A repository-scoped profile in the protected host configuration must allowlist the repository, runner label, workflow filename, resource limits, and egress destinations.
+The current supported submission interface is the host-side CLI. A repository-scoped profile in the protected host configuration must allowlist the repository, runner label, workflow filename, resource limits, and egress destinations. The job timeout is end-to-end: time waiting in the host queue, waiting for the Runner worker, and actual execution all count toward the same deadline.
 
 ```sh
 node runnerctl.mjs enqueue \
@@ -67,39 +67,11 @@ An idempotency key is unique within a repository. Repeating a submission with th
 
 ### Consumer workflow contract
 
-A workflow dispatched by the daemon must declare the two string inputs used for correlation and runner selection. Its `run-name` must be the supplied job ID so the daemon can reconcile the GitHub Actions run with its persistent queue record. The job must target the exact self-hosted label configured for that repository.
+A workflow dispatched by the daemon must declare the two string inputs used for correlation and runner selection. Its `run-name` must be the supplied job ID so the daemon can reconcile the GitHub Actions run with its persistent queue record. The job must target only the exact self-hosted label configured for that repository. Use the checked-in [consumer workflow example](consumer-workflow.example.yml) as the canonical template.
 
-```yaml
-name: Runner Build
-run-name: ${{ inputs.kit_job_id }}
+The example includes a preflight assertion that requires `RUNNER_ENVIRONMENT=self-hosted` and a Runner-managed ephemeral name (`kit-<8 hex characters>`). It exits before checkout/build if the job lands on GitHub-hosted compute or an unexpected self-hosted machine. **Do not add `ubuntu-latest`, a hosted fallback, or a `pull_request` trigger to this workflow.** If the Runner host has no available worker, the job must remain queued and then time out; it must never silently move computation to the private repository's hosted workflow runner.
 
-on:
-  workflow_dispatch:
-    inputs:
-      kit_job_id:
-        description: Runner queue job identifier
-        required: true
-        type: string
-      kit_runner_label:
-        description: Repository-scoped Runner label
-        required: true
-        type: string
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    runs-on: [self-hosted, linux, "${{ inputs.kit_runner_label }}"]
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: ./ci/build.sh
-```
-
-Do not add a `pull_request` trigger to this self-hosted workflow. Do not pass secrets to untrusted jobs. Restrict who can write workflows in the consumer repository: repository writers able to change a workflow may be able to execute code on its self-hosted runner. The daemon's workflow allowlist controls its own dispatches; it does not prevent a repository writer from manually triggering another eligible workflow.
+Do not pass secrets to untrusted jobs. Restrict who can write workflows in the consumer repository: repository writers able to change a workflow may be able to execute code on its self-hosted runner. The daemon's workflow allowlist controls its own dispatches; it does not prevent a repository writer from manually triggering another eligible workflow.
 
 ### Integration boundary
 
