@@ -26,3 +26,4 @@ jobs:
       node_version: "22"
       working_directory: "."
       run_tests: true
+      # Set artifact_path for a project-specific output directory, for example "dist/".
