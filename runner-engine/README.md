@@ -42,13 +42,13 @@ A successful GitHub Actions job proves the source can build and test on a tempor
 
 ## Private repository execution model
 
-The host daemon provisions ephemeral GitHub Actions self-hosted runners inside Docker containers on the Runner host. It registers each runner to one explicitly allowlisted private repository. The private repository's selected workflow is dispatched through the GitHub API and executes on that host; it does not execute on the reusable workflow's `ubuntu-latest` runner. Workflow history, logs, and artifacts remain attached to the private consumer repository.
+The host daemon provisions one ephemeral GitHub Actions self-hosted worker inside a Docker container on the Runner host, on demand for an allowlisted private repository. Each worker has a fresh, unique execution label and handles at most one dispatched job. The daemon never dispatches a second job to a worker that already has an in-flight job. After the job completes, the host removes the old worker and provisions a new worker for the next queued job; when no jobs are active, it scales the worker count down to zero. The private repository's workflow is only a dispatch/recording envelope; the actual build/test command executes inside the ephemeral Docker worker on the Runner host. Workflow history, logs, and artifacts remain attached to the private consumer repository.
 
 The Runner Engine CI workflow uses temporary GitHub-hosted compute only to build and test this public source repository. That CI job is not a customer build and is **not** the remote Runner execution path.
 
 ### Host-side queue submission (current interface)
 
-The current supported submission interface is the host-side CLI. A repository-scoped profile in the protected host configuration must allowlist the repository, runner label, workflow filename, resource limits, and egress destinations. The job timeout is end-to-end: time waiting in the host queue, waiting for the Runner worker, and actual execution all count toward the same deadline.
+The current supported submission interface is the host-side CLI. A repository-scoped profile in the protected host configuration must allowlist the repository, runner label, workflow filename, resource limits, and egress destinations. The job timeout is end-to-end: time waiting in the host queue, waiting for the Runner worker, and actual execution all count toward the same deadline. Worker provisioning is demand-driven; idle repositories do not keep a warm self-hosted worker online.
 
 ```sh
 node runnerctl.mjs enqueue \
