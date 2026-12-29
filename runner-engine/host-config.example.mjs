@@ -39,7 +39,7 @@ export async function createHostConfig() {
  assertRunnerOnlyProfiles(targets.repositories);
  const installationKeys=Object.keys(installations);
  if(installationKeys.length!==1||installationKeys[0]!==RUNNER_REPOSITORY||!/^[0-9]+$/.test(String(installations[RUNNER_REPOSITORY]??"")))throw new Error("RUNNER_GITHUB_APP_INSTALLATION_SCOPE_INVALID");
- for(const p of targets.repositories){if(p.repository!==RUNNER_REPOSITORY||!Array.isArray(p.labels)||!p.labels.includes("runner-self")||p.labels.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]{1,64}$/.test(x))||!Array.isArray(p.allowedEgressHosts)||!p.allowedEgressHosts.length||!Array.isArray(p.allowedWorkflows)||p.allowedWorkflows.length!==1||p.allowedWorkflows[0]!=="runner-host-build.yml"||!p.resources||!Number.isInteger(p.resources.cpu)||p.resources.cpu<1||p.resources.cpu>16||!Number.isInteger(p.resources.memoryMb)||p.resources.memoryMb<512||p.resources.memoryMb>65536||!Number.isInteger(p.resources.pidsLimit)||p.resources.pidsLimit<32||p.resources.pidsLimit>4096)throw new Error("HOST_REPOSITORY_PROFILE_INVALID");}
+ for(const p of targets.repositories){if(p.repository!==RUNNER_REPOSITORY||!Array.isArray(p.labels)||!p.labels.includes("runner-self")||p.labels.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]{1,64}$/.test(x))||!Array.isArray(p.allowedEgressHosts)||!p.allowedEgressHosts.length||!Array.isArray(p.allowedWorkflows)||p.allowedWorkflows.length!==1||p.allowedWorkflows[0]!=="runner-host-build.yml"||!Array.isArray(p.allowedRefs)||p.allowedRefs.length!==1||p.allowedRefs[0]!=="main"||!p.resources||!Number.isInteger(p.resources.cpu)||p.resources.cpu<1||p.resources.cpu>16||!Number.isInteger(p.resources.memoryMb)||p.resources.memoryMb<512||p.resources.memoryMb>65536||!Number.isInteger(p.resources.pidsLimit)||p.resources.pidsLimit<32||p.resources.pidsLimit>4096)throw new Error("HOST_REPOSITORY_PROFILE_INVALID");}
  await mkdir(dirname(auditPath),{recursive:true,mode:0o700});
  const audit={
   async write(event) {
@@ -57,7 +57,8 @@ export async function createHostConfig() {
    runnerLabel:profile.labels?.[0],
    resources:profile.resources,
    allowedEgressHosts:profile.allowedEgressHosts,
-   allowedWorkflows:profile.allowedWorkflows
+   allowedWorkflows:profile.allowedWorkflows,
+   allowedRefs:profile.allowedRefs
   })),
   audit,
   queuePath,
