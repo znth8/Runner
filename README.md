@@ -16,4 +16,4 @@ The Runner Engine CI workflow uses temporary GitHub-hosted compute only to build
 - Build and automated tests run in GitHub Actions.
 - The host-side CLI can enqueue and inspect jobs; repository-scoped idempotency is supported.
 - A dedicated Linux/Docker host, GitHub App installation and credentials, host firewall validation, and a real private-repository worker acceptance test are not provisioned here.
-- There is not yet an authenticated remote job-submission API for repositories to enqueue work directly. Do not expose host credentials, Docker socket, or queue files to bridge this gap.
+- A signed GitHub App push-webhook intake is implemented but disabled until the Owner configures its immutable repository/organization policy, webhook secret, Members: read permission, and HTTPS tunnel. The webhook only queues work; actual build/test execution uses the self-hosted Runner worker on the Runner host.
