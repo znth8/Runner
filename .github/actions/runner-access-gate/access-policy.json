@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "issuer": "https://token.actions.githubusercontent.com",
+  "audience": "https://github.com/znth8/Runner",
+  "workflowRefPrefix": "znth8/Runner/.github/workflows/runner-build.yml@",
+  "allowedActorIds": [
+    "194587145",
+    "372102339"
+  ],
+  "allowedRepositories": [
+    {
+      "repository": "znth8/Runner",
+      "repositoryId": "1515873596",
+      "repositoryOwner": "znth8",
+      "repositoryOwnerId": "194587145"
+    },
+    {
+      "repository": "znthapex/coven",
+      "repositoryId": "1513940625",
+      "repositoryOwner": "znthapex",
+      "repositoryOwnerId": "372319149"
+    }
+  ]
+}
