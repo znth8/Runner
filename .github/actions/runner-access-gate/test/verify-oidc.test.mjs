@@ -142,6 +142,18 @@ test("rejects a workflow reference that is not in the caller repository", async 
   }, /Caller workflow reference is invalid/);
 });
 
+
+test("matches the OIDC subject without relying on repository-name casing", async () => {
+  const token = makeToken({
+    sub: "repo:ZNTH8/runner:ref:refs/heads/main",
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repositoryId, "1515873596");
+});
+
 test("rejects a subject that does not bind the caller repository", async () => {
   await mustReject({ sub: "repo:someone/else:ref:refs/heads/main" }, /subject does not match/);
 });
