@@ -8,7 +8,8 @@ Create a dedicated GitHub App named `KIT Runner` and install it only on reposito
 
 Configure repository permissions:
 - **Administration: Read and write** — required by GitHub's repository Actions runner registration-token, removal-token, runner-list, and runner-delete endpoints.
-- No Contents, Actions, Workflows, Secrets, Organization, Members, or Account permissions are required by this runner-registration integration.
+- **Actions: Read and write** — required by the daemon dispatcher to trigger allowlisted `workflow_dispatch` workflows, inspect workflow runs, cancel jobs, and list run artifacts.
+- No Contents, Workflows, Secrets, Organization, Members, or Account permissions are required by the current integration. The consumer workflow itself runs with its own declared `GITHUB_TOKEN` permissions.
 - Subscribe to no webhook events unless a separately reviewed feature needs them.
 - Do not grant organization-wide installation access for this initial test.
 
