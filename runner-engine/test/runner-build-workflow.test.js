@@ -12,4 +12,7 @@ test("public reusable Runner build can execute only on a Runner-managed self-hos
  assert.match(workflow,/kit-host-\[a-f0-9\]\{32\}/);
  assert.doesNotMatch(workflow,/ubuntu-latest/);
  assert.doesNotMatch(workflow,/actions\/checkout@v4/);
+ assert.match(workflow,/actions\/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02/);
+ assert.match(workflow,/artifact_path/);
+ assert.match(workflow,/retention-days: 7/);
 });
