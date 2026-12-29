@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "scope": "KIT Universal Multi-Provider Runner Engine — implementation BUILD",
+  "requirements": [
+    {
+      "id": "kurp-protocol",
+      "status": "DONE"
+    },
+    {
+      "id": "persistent-central-job-queue",
+      "status": "DONE"
+    },
+    {
+      "id": "priority-scheduler",
+      "status": "DONE"
+    },
+    {
+      "id": "provider-registry-manager",
+      "status": "DONE"
+    },
+    {
+      "id": "github-actions-adapter",
+      "status": "DONE"
+    },
+    {
+      "id": "cloudflare-workers-builds-adapter",
+      "status": "DONE"
+    },
+    {
+      "id": "circleci-adapter",
+      "status": "DONE"
+    },
+    {
+      "id": "local-runner-provider",
+      "status": "DONE"
+    },
+    {
+      "id": "zero-cost-cost-guard",
+      "status": "DONE"
+    },
+    {
+      "id": "quota-manager-forecasting",
+      "status": "DONE"
+    },
+    {
+      "id": "resource-manager",
+      "status": "DONE"
+    },
+    {
+      "id": "smart-provider-routing-failover",
+      "status": "DONE"
+    },
+    {
+      "id": "artifact-registry-integrity",
+      "status": "DONE"
+    },
+    {
+      "id": "build-cache",
+      "status": "DONE"
+    },
+    {
+      "id": "job-deduplication",
+      "status": "DONE"
+    },
+    {
+      "id": "recovery-retry-backoff",
+      "status": "DONE"
+    },
+    {
+      "id": "provider-health-monitor",
+      "status": "DONE"
+    },
+    {
+      "id": "telemetry-audit-log",
+      "status": "DONE"
+    },
+    {
+      "id": "security-trust-isolation",
+      "status": "DONE"
+    },
+    {
+      "id": "universal-repository-adapter",
+      "status": "DONE"
+    },
+    {
+      "id": "build-intelligence-dependency-graph",
+      "status": "DONE"
+    },
+    {
+      "id": "runner-daemon-cli-host-provisioning",
+      "status": "DONE"
+    },
+    {
+      "id": "package-build-manifest",
+      "status": "DONE"
+    },
+    {
+      "id": "required-documentation",
+      "status": "DONE"
+    }
+  ],
+  "externalGates": [
+    {
+      "id": "real-linux-host-and-container-runtime",
+      "status": "BLOCKED",
+      "reason": "No dedicated host provided or activated; zero-cost host not verified."
+    },
+    {
+      "id": "github-app-permissions-and-credentials",
+      "status": "BLOCKED",
+      "reason": "Security-sensitive permission and credential provisioning requires Owner approval."
+    },
+    {
+      "id": "github-actions-free-quota",
+      "status": "BLOCKED",
+      "reason": "Current account allowance and remaining quota not verified."
+    },
+    {
+      "id": "cloudflare-account-quota-and-production-build-approval",
+      "status": "BLOCKED",
+      "reason": "Account entitlement unverified; Workers Builds endpoint may create production builds."
+    },
+    {
+      "id": "circleci-plan-and-credit-quota",
+      "status": "BLOCKED",
+      "reason": "Current plan, credits and build-only project configuration not verified."
+    },
+    {
+      "id": "host-firewall-and-disk-quota",
+      "status": "BLOCKED",
+      "reason": "Host-level enforcement requires a real host and independent review."
+    },
+    {
+      "id": "cross-repository-consumer-integration",
+      "status": "BLOCKED",
+      "reason": "Consumer changes and acceptance are separate repository-owner actions."
+    },
+    {
+      "id": "real-provider-artifact-transfer",
+      "status": "PARTIAL",
+      "reason": "KURP artifact contract and local integrity registry exist; remote artifact download/storage transport needs provider-specific account validation."
+    }
+  ]
+}
