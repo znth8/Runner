@@ -46,9 +46,9 @@ The host daemon provisions one ephemeral GitHub Actions self-hosted worker insid
 
 The Runner Engine CI workflow uses temporary GitHub-hosted compute only to build and test this public source repository. That CI job is not a customer build and is **not** the remote Runner execution path.
 
-### Host-side queue submission (current interface)
+### Host-side queue submission and GitHub push intake
 
-The current supported submission interface is the host-side CLI. A repository-scoped profile in the protected host configuration must allowlist the repository, runner label, workflow filename, resource limits, and egress destinations. The job timeout is end-to-end: time waiting in the host queue, waiting for the Runner worker, and actual execution all count toward the same deadline. Worker provisioning is demand-driven; idle repositories do not keep a warm self-hosted worker online.
+The host-side CLI is available for trusted administration. For automated repository intake, the optional GitHub App webhook listens for signed `push` events. It enqueues only repositories whose immutable IDs, organization IDs, installation IDs, branch refs, and workflow are present in the protected webhook policy; the pusher must have an active `admin` or `member` role in that organization. The webhook does not run build commands. It only creates a local host-queue record. Configure the HTTPS webhook URL through a tunnel/reverse proxy to the loopback listener. The job timeout is end-to-end: time waiting in the host queue, waiting for the Runner worker, and actual execution all count toward the same deadline. Worker provisioning is demand-driven; idle repositories do not keep a warm self-hosted worker online.
 
 ```sh
 node runnerctl.mjs enqueue \
