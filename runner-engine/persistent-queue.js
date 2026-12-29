@@ -84,7 +84,7 @@ export class PersistentJobQueue {
   if(typeof ref!=="string"||!ref||ref.length>256)throw new Error("INVALID_REF");
   if(!Array.isArray(labels)||labels.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]{1,64}$/.test(x)))throw new Error("INVALID_LABELS");
   if(!Number.isInteger(timeoutMs)||timeoutMs<1000||timeoutMs>21600000)throw new Error("INVALID_JOB_TIMEOUT");
-  if(idempotencyKey!==undefined&&(typeof idempotencyKey!=="string"||!idempotencyKey.trim()||idempotencyKey.length>256||/[\\r\\n\\0]/.test(idempotencyKey)))throw new Error("INVALID_IDEMPOTENCY_KEY");
+  if(idempotencyKey!==undefined&&(typeof idempotencyKey!=="string"||!idempotencyKey.trim()||idempotencyKey.length>256||/[\r\n\0]/.test(idempotencyKey)))throw new Error("INVALID_IDEMPOTENCY_KEY");
   if(idempotencyKey){const existing=[...this.#jobs.values()].find(job=>job.repository===repository&&job.idempotencyKey===idempotencyKey);if(existing)return this.#snapshot(existing);}
   if(this.#order.length>=this.#maxQueued)throw new Error("QUEUE_FULL");
   const now=new Date().toISOString(),job={id:randomUUID(),repository,workflow,ref,labels:[...new Set(labels)],timeoutMs,...(idempotencyKey?{idempotencyKey}:{}),state:"queued",attempts:0,createdAt:now,updatedAt:now};
