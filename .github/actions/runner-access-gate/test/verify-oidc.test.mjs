@@ -252,6 +252,29 @@ test("rejects a token whose declared lifetime exceeds the bound", async () => {
   await mustReject({ exp: nowSeconds + 900 }, /time bounds/);
 });
 
+test("accepts GitHub pull request merge refs for the Runner-owned reusable workflow", async () => {
+  const token = makeToken({
+    workflow_ref:
+      "znth8/Runner/.github/workflows/runner-selftest.yml@refs/pull/8/merge",
+    job_workflow_ref:
+      "znth8/Runner/.github/workflows/runner-build.yml@refs/pull/8/merge",
+    ref: "refs/pull/8/merge",
+    event_name: "pull_request",
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repositoryId, "1515873596");
+});
+
+test("rejects malformed pull request workflow refs", async () => {
+  await mustReject({
+    job_workflow_ref:
+      "znth8/Runner/.github/workflows/runner-build.yml@refs/pull/0/merge",
+  }, /called Runner workflow ref is invalid/);
+});
+
 test("rejects an invalid called-workflow ref", async () => {
   await mustReject({
     job_workflow_ref:
