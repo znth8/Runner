@@ -1,144 +1,119 @@
 {
-  "schemaVersion": 2,
-  "scope": "KIT Universal Multi-Provider Runner Engine — implementation BUILD",
+  "schemaVersion": 3,
+  "scope": "Zenith Runner — GitHub-hosted private build path with optional advanced host engine",
+  "defaultExecution": {
+    "provider": "GitHub Actions hosted runners",
+    "runner": "ubuntu-latest",
+    "trigger": "workflow_dispatch",
+    "sourceCheckout": "caller private repository only",
+    "resultLocation": "caller private repository Actions run",
+    "artifactRetentionDays": 7,
+    "externalComputeHostRequired": false,
+    "googleDriveRequired": false
+  },
   "requirements": [
     {
-      "id": "kurp-protocol",
+      "id": "github-hosted-reusable-build-workflow",
       "status": "DONE"
     },
     {
-      "id": "persistent-central-job-queue",
+      "id": "signed-oidc-caller-admission",
       "status": "DONE"
     },
     {
-      "id": "priority-scheduler",
+      "id": "immutable-private-repository-allowlist",
       "status": "DONE"
     },
     {
-      "id": "provider-registry-manager",
+      "id": "configurable-project-build-and-test-commands",
       "status": "DONE"
     },
     {
-      "id": "github-actions-adapter",
+      "id": "manual-private-consumer-workflows-kit-and-zenith",
       "status": "DONE"
     },
     {
-      "id": "cloudflare-workers-builds-adapter",
+      "id": "optional-private-run-artifact-upload",
       "status": "DONE"
     },
     {
-      "id": "circleci-adapter",
+      "id": "runner-source-build-gate-and-tests",
       "status": "DONE"
     },
     {
-      "id": "local-runner-provider",
+      "id": "github-hosted-reusable-build-live-self-test",
       "status": "DONE"
     },
     {
-      "id": "zero-cost-cost-guard",
+      "id": "optional-self-hosted-docker-engine-source",
       "status": "DONE"
+    }
+  ],
+  "verifiedCallers": [
+    {
+      "repository": "znth8/Runner",
+      "repositoryId": "1515873596",
+      "status": "self-test-passed"
     },
     {
-      "id": "quota-manager-forecasting",
-      "status": "DONE"
+      "repository": "znthapex/coven",
+      "repositoryId": "1513940625",
+      "status": "oidc-allowlisted"
     },
     {
-      "id": "resource-manager",
-      "status": "DONE"
+      "repository": "znthapex/kit",
+      "repositoryId": "1506472811",
+      "status": "workflow-installed-manual-acceptance-pending"
     },
     {
-      "id": "smart-provider-routing-failover",
-      "status": "DONE"
-    },
-    {
-      "id": "artifact-registry-integrity",
-      "status": "DONE"
-    },
-    {
-      "id": "build-cache",
-      "status": "DONE"
-    },
-    {
-      "id": "job-deduplication",
-      "status": "DONE"
-    },
-    {
-      "id": "recovery-retry-backoff",
-      "status": "DONE"
-    },
-    {
-      "id": "provider-health-monitor",
-      "status": "DONE"
-    },
-    {
-      "id": "telemetry-audit-log",
-      "status": "DONE"
-    },
-    {
-      "id": "security-trust-isolation",
-      "status": "DONE"
-    },
-    {
-      "id": "universal-repository-adapter",
-      "status": "DONE"
-    },
-    {
-      "id": "build-intelligence-dependency-graph",
-      "status": "DONE"
-    },
-    {
-      "id": "runner-daemon-cli-host-provisioning",
-      "status": "DONE"
-    },
-    {
-      "id": "package-build-manifest",
-      "status": "DONE"
-    },
-    {
-      "id": "required-documentation",
-      "status": "DONE"
+      "repository": "ZenithSovereign/zenith",
+      "repositoryId": "1476522815",
+      "status": "workflow-installed-manual-acceptance-pending"
     }
   ],
   "externalGates": [
     {
-      "id": "real-linux-host-and-container-runtime",
-      "status": "BLOCKED",
-      "reason": "No dedicated host provided or activated; zero-cost host not verified."
+      "id": "private-caller-manual-acceptance-runs",
+      "status": "PENDING",
+      "reason": "Workflows are installed and allowlisted; each private repository's Owner must start the first manual run and confirm its organization permits public reusable workflows."
     },
     {
-      "id": "github-app-permissions-and-credentials",
-      "status": "BLOCKED",
-      "reason": "Security-sensitive permission and credential provisioning requires Owner approval."
+      "id": "github-actions-included-quota",
+      "status": "UNVERIFIED",
+      "reason": "The caller account's plan allowance and remaining Actions minutes are not available to this integration. Additional private-repository use may be billed or blocked depending on billing settings."
     },
     {
-      "id": "github-actions-free-quota",
-      "status": "BLOCKED",
-      "reason": "Current account allowance and remaining quota not verified."
+      "id": "optional-self-hosted-linux-docker-host",
+      "status": "OPTIONAL",
+      "reason": "Not required for the default GitHub-hosted execution path; needed only if the separate advanced self-hosted engine is intentionally deployed."
     },
     {
-      "id": "cloudflare-account-quota-and-production-build-approval",
-      "status": "BLOCKED",
-      "reason": "Account entitlement unverified; Workers Builds endpoint may create production builds."
+      "id": "optional-github-app-webhook-and-host-firewall",
+      "status": "OPTIONAL",
+      "reason": "Not required for default GitHub-hosted builds; only used by the separate advanced host engine."
     },
     {
-      "id": "circleci-plan-and-credit-quota",
-      "status": "BLOCKED",
-      "reason": "Current plan, credits and build-only project configuration not verified."
+      "id": "optional-cloudflare-workers-builds-entitlement",
+      "status": "UNVERIFIED",
+      "reason": "Optional provider remains disabled until its account entitlement and quota are verified."
     },
     {
-      "id": "host-firewall-and-disk-quota",
-      "status": "BLOCKED",
-      "reason": "Host-level enforcement requires a real host and independent review."
+      "id": "optional-circleci-plan-and-credit-quota",
+      "status": "UNVERIFIED",
+      "reason": "Optional provider remains disabled until its plan, credits, and build-only policy are verified."
     },
     {
-      "id": "cross-repository-consumer-integration",
-      "status": "BLOCKED",
-      "reason": "Consumer changes and acceptance are separate repository-owner actions."
-    },
-    {
-      "id": "real-provider-artifact-transfer",
+      "id": "remote-provider-artifact-transfer",
       "status": "PARTIAL",
-      "reason": "KURP artifact contract and local integrity registry exist; remote artifact download/storage transport needs provider-specific account validation."
+      "reason": "The default workflow uploads selected output directly to the caller's Actions run; separate multi-provider artifact transport remains provider-specific."
     }
-  ]
+  ],
+  "latestValidation": {
+    "runnerEngineCiRun": 52445313926,
+    "runnerEngineCiConclusion": "success",
+    "hostedWorkflowSelfTestRun": 52445171373,
+    "hostedWorkflowSelfTestConclusion": "success",
+    "mergedPullRequest": 7,
+    "mergeCommit": "92e5254a8acef13638f8efc76b4514c920450caa"
+  }
 }
