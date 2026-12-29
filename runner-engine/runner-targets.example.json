@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "repositories": [
     {
-      "repository": "ZenithSovereign/zenith",
-      "runnerNamePrefix": "kit-zenith",
+      "repository": "znth8/Runner",
+      "runnerNamePrefix": "runner-self",
       "labels": [
-        "zenith-build"
+        "runner-self"
       ],
       "resources": {
         "cpu": 2,
@@ -13,49 +13,9 @@
         "pidsLimit": 256,
         "jobTimeoutMinutes": 30
       },
-      "network": "kit-egress-zenithsovereign-zenith-c3395a25",
+      "network": "runner-egress-self",
       "allowedWorkflows": [
-        "kit-runner-build.yml"
-      ],
-      "allowedEgressHosts": [
-        "github.com",
-        "api.github.com",
-        "*.actions.githubusercontent.com",
-        "codeload.github.com",
-        "objects.githubusercontent.com",
-        "objects-origin.githubusercontent.com",
-        "github-registry-files.githubusercontent.com",
-        "raw.githubusercontent.com",
-        "pkg.actions.githubusercontent.com",
-        "pipelines.actions.githubusercontent.com",
-        "results-receiver.actions.githubusercontent.com",
-        "*.blob.core.windows.net",
-        "github-releases.githubusercontent.com",
-        "release-assets.githubusercontent.com",
-        "nodejs.org",
-        "registry.npmjs.org",
-        "npmjs.com"
-      ],
-      "workspaceVolumeIsolation": "per-runner-ephemeral",
-      "allowProductionSecrets": false,
-      "allowUntrustedPullRequests": false,
-      "allowProductionDeployment": false
-    },
-    {
-      "repository": "znthapex/kit",
-      "runnerNamePrefix": "kit-self-build",
-      "labels": [
-        "kit-build"
-      ],
-      "resources": {
-        "cpu": 2,
-        "memoryMb": 4096,
-        "pidsLimit": 256,
-        "jobTimeoutMinutes": 30
-      },
-      "network": "kit-egress-nznth-kit-684e413a",
-      "allowedWorkflows": [
-        "kit-runner-engine-build.yml"
+        "runner-host-build.yml"
       ],
       "allowedEgressHosts": [
         "github.com",
