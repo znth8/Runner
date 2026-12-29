@@ -1,9 +1,17 @@
 {
-  "schemaVersion": 3,
-  "scope": "Runner-owned artifact production only",
+  "schemaVersion": 4,
+  "scope": "Runner-owned repo-local engine and artifact production only",
   "ownerRepository": {
     "name": "znth8/Runner",
     "repositoryId": "1515873596"
+  },
+  "architecture": {
+    "engineLocation": "znth8/Runner/runner-engine",
+    "compute": "GitHub-hosted Actions runners only",
+    "computeRole": "Ephemeral execution substrate; not orchestration authority",
+    "orchestrationRole": "Repo-local engine owns task policy, sequencing, validation, and evidence",
+    "crossRepositoryModel": "Each repository owns and operates its own repo-local engine; Runner is not a shared worker",
+    "persistence": "GitHub-native bounded persistence only; runner filesystem is ephemeral"
   },
   "execution": {
     "githubHostedCi": {
@@ -16,16 +24,19 @@
         "security-validation"
       ]
     },
-    "selfHostedDockerHost": {
-      "status": "SOURCE_AND_CONFIG_PRESENT_NOT_ACTIVATED",
-      "scope": "znth8/Runner",
-      "runner": "ephemeral-docker-worker",
+    "githubHostedManualBuild": {
+      "status": "IMPLEMENTED",
       "workflow": "runner-host-build.yml",
-      "requiresOwnerHardware": true
+      "runner": "ubuntu-latest",
+      "requiresOwnerHardware": false
+    },
+    "selfHostedDockerHost": {
+      "status": "LEGACY_SOURCE_ONLY_NOT_IN_APPROVED_PATH",
+      "requiresOwnerHardware": false
     },
     "externalRepositories": {
-      "status": "NOT_ALLOWED",
-      "reason": "Runner does not build, test, debug, repair, or continue other repositories."
+      "status": "NOT_ALLOWED_AS_RUNNER_WORKLOAD",
+      "reason": "Each repository must operate its own repo-local engine."
     }
   },
   "requirements": [
@@ -34,24 +45,26 @@
       "status": "DONE"
     },
     {
-      "id": "immutable-repository-scope-guard",
+      "id": "github-hosted-compute-adapter",
       "status": "DONE"
     },
     {
-      "id": "github-hosted-runner-ci-fallback",
-      "status": "DONE"
+      "id": "repo-local-engine-modules",
+      "status": "PARTIAL",
+      "note": "Modules exist; full GitHub-hosted orchestration integration and durable queue semantics remain to be completed and verified."
     },
     {
-      "id": "self-hosted-ephemeral-docker-worker-source-and-workflow",
-      "status": "DONE"
+      "id": "self-hosted-host-dependency-removal",
+      "status": "DONE",
+      "note": "Self-hosted path is no longer an approved operational dependency; legacy source retained."
     },
     {
-      "id": "runner-only-host-target-configuration",
-      "status": "DONE"
+      "id": "factory-task-interface",
+      "status": "NOT_CONNECTED"
     },
     {
-      "id": "runner-only-host-dispatch-allowlist",
-      "status": "DONE"
+      "id": "kit-artifact-and-log-transfer",
+      "status": "NOT_CONNECTED"
     }
   ],
   "costPolicy": {
@@ -63,7 +76,8 @@
   "artifactPolicy": {
     "scope": "Runner-owned tasks only",
     "consumerMode": "read-only existing approved artifacts",
-    "sha256Manifest": true
+    "sha256Manifest": true,
+    "retentionDays": 7
   },
   "logPolicy": {
     "secretsRedacted": true,
@@ -75,29 +89,15 @@
       "runId": 52479443652,
       "conclusion": "success",
       "headSha": "8cbd120097f599b3b0ec5a3d64339c4b1a9bc7e7",
-      "note": "Latest observed main-branch Runner Engine CI; build, build gate, and tests all completed successfully.",
-      "runNumber": 108
-    },
-    "hostedWorkflowSelfTest": {
-      "runId": 52474729200,
-      "conclusion": "success",
-      "headSha": "fc35b3cfae23b4a72e58478e021b69a9990d8c12",
-      "note": "Main branch self-test before this branch."
+      "runNumber": 108,
+      "note": "Main-branch validation before current architecture alignment."
     },
     "currentBranchValidation": "PENDING_CHANGE_BRANCH_VALIDATION"
   },
-  "externalGates": [
+  "blocked": [
     {
-      "id": "github-app-repo-installation",
-      "status": "PENDING_OWNER_HOST_SETUP"
-    },
-    {
-      "id": "owner-owned-linux-docker-host",
-      "status": "PENDING_OWNER_HOST_SETUP"
-    },
-    {
-      "id": "self-hosted-runner-acceptance-build",
-      "status": "NOT_RUN"
+      "id": "github-native-durable-queue-and-task-state",
+      "status": "NOT_IMPLEMENTED"
     },
     {
       "id": "factory-to-runner-task-interface",
