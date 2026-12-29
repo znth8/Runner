@@ -1,0 +1,32 @@
+[Unit]
+Description=KIT Repository-Isolated Runner Engine
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=kitrunner
+Group=kitrunner
+Environment=DOCKER_HOST=unix:///run/user/1001/docker.sock
+Environment=KIT_RUNNER_HOST_CONFIG=/etc/kit-runner/host-config.mjs
+EnvironmentFile=-/etc/kit-runner/runner.env
+WorkingDirectory=/opt/kit-runner
+ExecStart=/usr/bin/node /opt/kit-runner/daemon.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=90
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/kit-runner /var/log/kit-runner /run/user/1001/docker.sock
+
+[Install]
+WantedBy=multi-user.target
