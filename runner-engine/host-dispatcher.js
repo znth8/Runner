@@ -19,8 +19,8 @@ export function createHostDispatchLoop({repositories,manager,jobs,audit}={}) {
      const queued=latest.filter(job=>job.state==="queued");
      if(inFlight){
       await manager.healthCheck();
-      const healthy=manager.list({repository:profile.repository}).some(r=>r.state==="online"&&/^kit-host-[a-f0-9]{32}$/.test(r.executionLabel||""));
-      await manager.reconcileRepository(profile.repository,profile.labels,healthy?1:0);
+      const unhealthy=manager.list({repository:profile.repository}).filter(r=>r.state!=="online"||!/^kit-host-[a-f0-9]{32}$/.test(r.executionLabel||""));
+      for(const runner of unhealthy)await manager.cleanup(runner.id,"inflight-job-worker-unhealthy");
       continue;
      }
      if(!queued.length){
