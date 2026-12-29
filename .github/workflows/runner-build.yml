@@ -11,17 +11,17 @@ on:
         description: Unique Runner-host ephemeral worker label
         required: true
         type: string
-      node-version:
+      node_version:
         description: Node.js version
         required: false
         type: string
         default: "22"
-      working-directory:
+      working_directory:
         description: Directory containing the Node.js project, relative to repository root
         required: false
         type: string
         default: "."
-      run-tests:
+      run_tests:
         description: Run the repository test script after build preparation
         required: false
         type: boolean
@@ -81,11 +81,11 @@ jobs:
       - name: Validate project directory
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          WORKING_DIRECTORY: ${{ inputs.working_directory }}
         run: |
           set -euo pipefail
           case "$WORKING_DIRECTORY" in
-            ""|/*|*..* ) echo "Invalid working-directory"; exit 1 ;;
+            ""|/*|*..* ) echo "Invalid working_directory"; exit 1 ;;
           esac
           test -d "$WORKING_DIRECTORY"
           test -f "$WORKING_DIRECTORY/package.json"
@@ -93,13 +93,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: ${{ inputs.node-version }}
+          node_version: ${{ inputs.node_version }}
           package-manager-cache: false
 
       - name: Install dependencies
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          WORKING_DIRECTORY: ${{ inputs.working_directory }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
@@ -113,7 +113,7 @@ jobs:
         id: build
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          WORKING_DIRECTORY: ${{ inputs.working_directory }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
@@ -125,10 +125,10 @@ jobs:
 
       - name: Test
         id: test
-        if: inputs.run-tests
+        if: inputs.run_tests
         shell: bash
         env:
-          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          WORKING_DIRECTORY: ${{ inputs.working_directory }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
