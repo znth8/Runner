@@ -26,6 +26,16 @@ on:
         required: false
         type: boolean
         default: true
+      artifact_path:
+        description: Optional output path to upload into this private repository's workflow run
+        required: false
+        type: string
+        default: ""
+      artifact_name:
+        description: Name for the private-repository result artifact
+        required: false
+        type: string
+        default: "runner-output"
     outputs:
       result:
         description: Overall workflow result
@@ -137,6 +147,15 @@ jobs:
           else
             echo "No test script declared; tests skipped."
           fi
+
+      - name: Upload result artifact to the private repository
+        if: inputs.artifact_path != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: ${{ inputs.artifact_path }}
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Record overall result
         id: result
