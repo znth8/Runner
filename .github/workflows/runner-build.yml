@@ -3,21 +3,35 @@ name: Runner GitHub-hosted Build
 on:
   workflow_call:
     inputs:
-      node-version:
-        description: Node.js version
-        required: false
-        type: string
-        default: "22"
       working-directory:
-        description: Directory containing the Node.js project, relative to repository root
+        description: Project directory, relative to the caller repository root
         required: false
         type: string
         default: "."
-      run-tests:
-        description: Run the repository test script after build preparation
+      node-version:
+        description: Optional Node.js version to install; leave blank for other languages
         required: false
-        type: boolean
-        default: true
+        type: string
+        default: ""
+      setup-command:
+        description: Optional shell command to prepare the toolchain
+        required: false
+        type: string
+        default: ""
+      install-command:
+        description: Optional dependency installation command
+        required: false
+        type: string
+        default: ""
+      build-command:
+        description: Required build or primary verification command
+        required: true
+        type: string
+      test-command:
+        description: Optional test command
+        required: false
+        type: string
+        default: ""
       artifact_path:
         description: Optional output path to upload as an artifact in the caller repository
         required: false
@@ -33,7 +47,7 @@ on:
         description: Overall workflow result
         value: ${{ jobs.build.outputs.result }}
 
-# The reusable workflow runs on the caller repository's GitHub-hosted runner.
+# GitHub selects and bills the hosted runner from the caller repository's context.
 # The caller must grant id-token: write for the closed OIDC admission check.
 permissions:
   contents: read
@@ -68,55 +82,59 @@ jobs:
             ""|/*|*..* ) echo "Invalid working-directory"; exit 1 ;;
           esac
           test -d "$WORKING_DIRECTORY"
-          test -f "$WORKING_DIRECTORY/package.json"
 
       - name: Set up Node.js
+        if: inputs.node-version != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ inputs.node-version }}
           package-manager-cache: false
 
-      - name: Install dependencies
+      - name: Prepare toolchain
+        if: inputs.setup-command != ''
         shell: bash
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          SETUP_COMMAND: ${{ inputs.setup-command }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
-          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+          bash -euo pipefail -c "$SETUP_COMMAND"
+
+      - name: Install dependencies
+        if: inputs.install-command != ''
+        shell: bash
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          INSTALL_COMMAND: ${{ inputs.install-command }}
+        run: |
+          set -euo pipefail
+          cd "$WORKING_DIRECTORY"
+          bash -euo pipefail -c "$INSTALL_COMMAND"
 
       - name: Build
         id: build
         shell: bash
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          BUILD_COMMAND: ${{ inputs.build-command }}
         run: |
           set -euo pipefail
+          test -n "$BUILD_COMMAND"
           cd "$WORKING_DIRECTORY"
-          if node -e "const p=require('./package.json');process.exit(p.scripts?.build?0:1)"; then
-            npm run build
-          else
-            echo "No build script declared; dependency preparation completed."
-          fi
+          bash -euo pipefail -c "$BUILD_COMMAND"
 
       - name: Test
         id: test
-        if: inputs.run-tests
+        if: inputs.test-command != ''
         shell: bash
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
+          TEST_COMMAND: ${{ inputs.test-command }}
         run: |
           set -euo pipefail
           cd "$WORKING_DIRECTORY"
-          if node -e "const p=require('./package.json');process.exit(p.scripts?.test?0:1)"; then
-            npm test
-          else
-            echo "No test script declared; tests skipped."
-          fi
+          bash -euo pipefail -c "$TEST_COMMAND"
 
       - name: Upload output artifact to the private caller repository
         if: inputs.artifact_path != ''
