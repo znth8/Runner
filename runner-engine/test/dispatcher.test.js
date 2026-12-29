@@ -14,6 +14,6 @@ test("dispatcher requires configured base label and unique Runner-host label",as
  await dispatcher.dispatch({repository:"znth8/Runner",workflow:"runner-host-build.yml",ref:"main",runnerLabel:executionLabel,baseRunnerLabel:"kit-private",inputs:{kit_job_id:"job-1"}});
  const body=JSON.parse(requests[0].options.body);
  assert.equal(body.inputs.kit_runner_label,executionLabel);
- await assert.rejects(()=>dispatcher.dispatch({repository:"owner/private-app",workflow:"build.yml",ref:"main",runnerLabel:"kit-private",baseRunnerLabel:"kit-private"}),/RUNNER_HOST_LABEL_INVALID/);
- await assert.rejects(()=>dispatcher.dispatch({repository:"owner/private-app",workflow:"build.yml",ref:"main",runnerLabel:executionLabel,baseRunnerLabel:"other"}),/RUNNER_LABEL_NOT_ALLOWED/);
+ await assert.rejects(()=>dispatcher.dispatch({repository:"znth8/Runner",workflow:"runner-host-build.yml",ref:"main",runnerLabel:"kit-private",baseRunnerLabel:"kit-private"}),/RUNNER_HOST_LABEL_INVALID/);
+ await assert.rejects(()=>dispatcher.dispatch({repository:"znth8/Runner",workflow:"runner-host-build.yml",ref:"main",runnerLabel:executionLabel,baseRunnerLabel:"other"}),/RUNNER_LABEL_NOT_ALLOWED/);
 });
