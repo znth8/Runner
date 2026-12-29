@@ -62,7 +62,8 @@
     "persistent-scheduler.js",
     "universal-daemon.mjs",
     "universal-runnerctl.mjs",
-    "universal-host-config.example.mjs"
+    "universal-host-config.example.mjs",
+    "runner-scope.js"
   ],
   "scripts": {
     "build": "node ./build.mjs",
