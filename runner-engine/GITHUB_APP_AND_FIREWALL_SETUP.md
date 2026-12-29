@@ -88,10 +88,11 @@ Fail closed when the App is not installed, installation/repository mapping is mi
 
 ## 6. Owner-only actions still required
 
-- Create the GitHub App and install it only on `znthapex/kit` (or another explicitly approved test repository).
-- Supply App ID and installation ID to the trusted host operator.
-- Place the private key directly into the host secret manager/protected file; do not send it to ChatGPT.
-- Identify the dedicated Linux host and its firewall backend/topology so host-specific firewall rules can be reviewed safely.
-- Approve the first real runner registration and harmless test job after the above checks pass.
+- Create or update the GitHub App and install it on the organization that owns the approved private repositories, selecting only those repositories. Grant Administration: write, Actions: write, and Members: read.
+- Configure the App's HTTPS Push webhook URL and random webhook secret; subscribe only to Push events.
+- Supply the App ID, per-repository installation ID mapping, immutable repository/organization IDs, and approved refs/workflow policy to the trusted host operator.
+- Place the App private key and webhook secret directly into the protected host files; do not send them to ChatGPT.
+- Identify the dedicated Linux host and its firewall backend/topology so host-specific firewall rules and the HTTPS tunnel can be reviewed safely.
+- Approve the first harmless push-webhook acceptance test and real Runner registration after the above checks pass.
 
 Until those actions are completed and a dedicated Linux/Docker host is online, live webhook intake, GitHub runner registration, and host-firewall enforcement remain **BLOCKED**. Unit tests and isolated Docker smoke tests do not prove production host firewall enforcement or successful live registration.
