@@ -50,10 +50,10 @@ const dispatchTimer=setInterval(async()=>{
  dispatchBusy=true;
  try{
   for(const profile of config.repositories){
-   const online=manager.list({repository:profile.repository}).some(r=>r.state==="online");
-   if(!online)continue;
+   const worker=manager.list({repository:profile.repository}).find(r=>r.state==="online"&&/^kit-host-[a-f0-9]{32}$/.test(r.executionLabel||""));
+   if(!worker)continue;
    const pending=await jobs.list({repository:profile.repository,state:"queued"});
-   if(pending.length)await jobs.dispatchNext({repository:profile.repository,runnerLabel:profile.runnerLabel||profile.labels[0]});
+   if(pending.length)await jobs.dispatchNext({repository:profile.repository,runnerLabel:profile.runnerLabel||profile.labels[0],executionLabel:worker.executionLabel});
   }
  }catch(error){
   try{await config.audit.write({type:"runner.dispatch_loop_error",at:new Date().toISOString(),errorCode:String(error?.code||"DISPATCH_LOOP_FAILED").slice(0,120)});}catch{}
