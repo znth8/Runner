@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHostDispatchLoop} from "../host-dispatcher.js";
+
+const profile={repository:"owner/private-app",labels:["kit-private"],runnerLabel:"kit-private"};
+const labelA="kit-host-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const labelB="kit-host-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+function harness({queue=["job-1","job-2"]}={}){
+ const jobsById=new Map(queue.map(id=>[id,{id,state:"queued"}]));
+ const dispatches=[],reconciles=[],scales=[],events=[];
+ let worker=null,workerNumber=0;
+ const jobs={
+  list:async({repository})=>[...jobsById.values()].filter(j=>j.repository===repository||!j.repository),
+  reconcile:async id=>{
+   const job=jobsById.get(id);
+   if(job?.state==="dispatching"){job.state="succeeded";job.repository=profile.repository;}
+   return job;
+  },
+  dispatchNext:async({repository,runnerLabel,executionLabel})=>{
+   const job=[...jobsById.values()].find(j=>j.state==="queued");
+   if(!job)return null;
+   job.repository=repository;job.state="dispatching";job.runnerLabel=runnerLabel;job.executionLabel=executionLabel;
+   dispatches.push({id:job.id,runnerLabel,executionLabel});
+   return job;
+  }
+ };
+ const manager={
+  healthCheck:async()=>[],
+  list:({repository}={})=>worker&&worker.state==="online"&&(!repository||worker.repository===repository)?[{...worker}]:[],
+  reconcileRepository:async(repository,labels,desired)=>{
+   scales.push({desired,repository});
+   if(desired===0){worker=null;return {repository,online:0,desired};}
+   if(!worker){
+    workerNumber++;
+    worker={repository,state:"online",executionLabel:workerNumber===1?labelA:labelB};
+   }
+   return {repository,online:1,desired};
+  }
+ };
+ const loop=createHostDispatchLoop({repositories:[profile],manager,jobs,audit:{write:async e=>events.push(e)}});
+ return {jobsById,dispatches,reconciles,scales,events,loop,manager};
+}
+
+test("provisions only when queued work exists and scales to zero when the queue empties",async()=>{
+ const h=harness({queue:[]});
+ await h.loop.tick();
+ assert.equal(h.manager.list({repository:profile.repository}).length,0);
+ assert.deepEqual(h.scales.map(x=>x.desired),[0]);
+});
+
+test("dispatches only one job to an ephemeral worker even when multiple jobs are queued",async()=>{
+ const h=harness();
+ await h.loop.tick();
+ assert.equal(h.dispatches.length,1);
+ assert.equal(h.dispatches[0].id,"job-1");
+ assert.equal(h.dispatches[0].executionLabel,labelA);
+ await h.loop.tick();
+ assert.equal(h.dispatches.length,1);
+ assert.equal(h.jobsById.get("job-2").state,"queued");
+});
+
+test("reconciles a completed ephemeral job before provisioning a fresh worker for the next job",async()=>{
+ const h=harness();
+ await h.loop.tick();
+ assert.equal(h.dispatches.length,1);
+ await h.loop.tick();
+ assert.equal(h.dispatches.length,1);
+ // The fake lifecycle reports the first job terminal on its reconciliation tick.
+ await h.loop.tick();
+ assert.equal(h.dispatches.length,2);
+ assert.equal(h.dispatches[1].id,"job-2");
+ assert.equal(h.dispatches[1].executionLabel,labelB);
+});
+
+test("does not replace a missing worker while an already-dispatched job is in flight",async()=>{
+ const h=harness({queue:["job-1"]});
+ await h.loop.tick();
+ assert.equal(h.dispatches.length,1);
+ h.manager.reconcileRepository=async(repository,labels,desired)=>{
+  h.scales.push({desired,repository});
+  // Simulate an offline Runner worker. desired=0 removes it; desired=1 would provision a new label.
+  if(desired===0)return {repository,online:0,desired};
+  return {repository,online:1,desired};
+ };
+ h.manager.healthCheck=async()=>{};
+ h.manager.list=()=>[];
+ await h.loop.tick();
+ assert.equal(h.scales.at(-1).desired,0);
+ assert.equal(h.dispatches.length,1);
+});
