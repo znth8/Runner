@@ -42,36 +42,16 @@
       "status": "DONE"
     },
     {
-      "id": "self-hosted-ephemeral-docker-worker-source",
-      "status": "IMPLEMENTED_NOT_DEPLOYED"
+      "id": "self-hosted-ephemeral-docker-worker-source-and-workflow",
+      "status": "DONE"
     },
     {
       "id": "runner-only-host-target-configuration",
-      "status": "IMPLEMENTED"
+      "status": "DONE"
     },
     {
       "id": "runner-only-host-dispatch-allowlist",
-      "status": "IMPLEMENTED"
-    },
-    {
-      "id": "owner-local-github-app-installation",
-      "status": "NOT_CONFIGURED"
-    },
-    {
-      "id": "owner-linux-docker-host-activation",
-      "status": "NOT_CONFIGURED"
-    },
-    {
-      "id": "factory-authenticated-task-intake",
-      "status": "NOT_CONNECTED"
-    },
-    {
-      "id": "kit-artifact-and-log-intake",
-      "status": "NOT_CONNECTED"
-    },
-    {
-      "id": "central-google-drive-archive",
-      "status": "NOT_CONNECTED"
+      "status": "DONE"
     }
   ],
   "costPolicy": {
