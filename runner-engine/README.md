@@ -15,6 +15,7 @@ Runner is the **repo-local execution engine for znth8/Runner**. Its engine code 
 - `.github/workflows/runner-host-build.yml` is a manual GitHub-hosted build path for an explicitly identified Runner task.
 - `.github/workflows/runner-build.yml` is a reusable workflow protected by the signed OIDC admission gate. It admits only the immutable `znth8/Runner` repository identity; it must not be used as a general cross-repository build service.
 - Workflow files are thin execution adapters. Project-specific decisions and checks belong in `runner-engine/`, not duplicated as ad-hoc workflow logic.
+- **Important integration gap:** the existing `provider-github-actions.js` / `dispatcher.js` adapter still expects dynamic self-hosted runner labels. It cannot yet dispatch the `ubuntu-latest` hosted workflow. Keep that provider disabled until a hosted-only dispatch contract, bounded task-input schema, and end-to-end reconciliation test are implemented.
 - Every workflow must use least-privilege permissions, pinned actions, bounded timeouts, and artifact retention appropriate to the task.
 
 ## Build and test
