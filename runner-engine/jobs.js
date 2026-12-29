@@ -17,7 +17,8 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
   async enqueue(input){const job=await queue.enqueue(input);await record("job.queued",job,{workflow:job.workflow,ref:job.ref,labels:job.labels});return job;},
   async get(id){return await queue.get(id);},
   async list(filter){return await queue.list(filter);},
-  async dispatchNext({repository,runnerLabel}) {
+  async dispatchNext({repository,runnerLabel,executionLabel}={}) {
+   if(!/^kit-host-[a-f0-9]{32}$/.test(executionLabel??""))throw new Error("RUNNER_HOST_EXECUTION_LABEL_REQUIRED");
    const job=await queue.claim(repository);if(!job)return null;
    if(job.labels.length&&!job.labels.includes(runnerLabel)){const rejected=await queue.transition(job.id,"failed",{lastErrorCode:"RUNNER_LABEL_MISMATCH"});await record("job.dispatch_rejected",rejected,{runnerLabel});return rejected;}
    let accepted;
@@ -30,14 +31,14 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
      await record("job.dispatch_recovered",recovered,{externalRunId:String(existing.id)});
      return Object.freeze({job:recovered,accepted:Object.freeze({accepted:true,recovered:true,runId:String(existing.id)})});
     }
-    accepted=await dispatcher.dispatch({repository:job.repository,workflow:job.workflow,ref:job.ref,runnerLabel,inputs:{kit_job_id:job.id}});
+    accepted=await dispatcher.dispatch({repository:job.repository,workflow:job.workflow,ref:job.ref,runnerLabel:executionLabel,baseRunnerLabel:runnerLabel,inputs:{kit_job_id:job.id}});
    } catch(error) {
     const state=job.attempts<maxAttempts?"queued":"failed";
     const next=await queue.transition(job.id,state,{lastErrorCode:String(error?.code||"DISPATCH_FAILED").slice(0,120)});
     await record("job.dispatch_failed",next,{attempt:job.attempts,errorCode:next.lastErrorCode,requeued:state==="queued"});
     return next;
    }
-   await record("job.dispatched",job,{runnerLabel,acceptedAt:accepted.acceptedAt});
+   await record("job.dispatched",job,{runnerLabel:executionLabel,baseRunnerLabel:runnerLabel,acceptedAt:accepted.acceptedAt});
    return Object.freeze({job:await queue.get(job.id),accepted});
   },
   async reconcile(jobId) {
