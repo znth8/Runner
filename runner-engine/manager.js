@@ -47,7 +47,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
     r.state="removed";runners.delete(id);await record("runner.removed",{runnerId:id,repository:r.repository,reason});return true;
    } catch(error) {
     r.state="unhealthy";
-    await record("runner.cleanup_failed",{runnerId:id,repository:r.repository,errorCode:String(error?.code||error?.message||"CLEANUP_FAILED").slice(0,120)});
+    await record("runner.cleanup_failed",{runnerId:id,repository:r.repository,errorCode:String(error?.code||"CLEANUP_FAILED").slice(0,120)});
     throw error;
    }
   });
@@ -88,7 +88,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
   if(monitor)throw new Error("RUNNER_MONITOR_ALREADY_RUNNING");
   if(!Number.isInteger(intervalMs)||intervalMs<5000||intervalMs>300000)throw new Error("INVALID_MONITOR_INTERVAL");
   if(!Array.isArray(repositories)||repositories.some(x=>!x||typeof x.repository!=="string"||!Array.isArray(x.labels)||!Number.isInteger(x.desired)))throw new Error("INVALID_MONITOR_REPOSITORIES");
-  monitor=setInterval(async()=>{if(monitorBusy||closed)return;monitorBusy=true;try{for(const item of repositories)await reconcileRepository(item.repository,item.labels,item.desired);}catch(error){await record("runner.monitor_error",{errorCode:String(error?.code||error?.message||"MONITOR_FAILED").slice(0,120)}).catch(()=>{});}finally{monitorBusy=false;}},intervalMs);
+  monitor=setInterval(async()=>{if(monitorBusy||closed)return;monitorBusy=true;try{for(const item of repositories)await reconcileRepository(item.repository,item.labels,item.desired);}catch(error){await record("runner.monitor_error",{errorCode:String(error?.code||"MONITOR_FAILED").slice(0,120)}).catch(()=>{});}finally{monitorBusy=false;}},intervalMs);
   monitor.unref?.();
   return Object.freeze({started:true,intervalMs});
  }
