@@ -52,7 +52,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
    }
   });
  }
- async function healthCheck(){const out=[];for(const r of runners.values()){if(r.state!=="online")continue;try{const [h,known]=await Promise.all([provider.inspect(r.instance),github.listRunners(r.repository)]);const remote=known.find(x=>x.name===r.instance.name);r.lastSeenAt=new Date().toISOString();r.githubRunnerId=remote?.id;r.state=h.healthy&&remote?.status==="online"?"online":"unhealthy";out.push({runnerId:r.id,state:r.state});if(r.state!=="online")await record("runner.unhealthy",{runnerId:r.id,repository:r.repository});}catch{r.state="unhealthy";out.push({runnerId:r.id,state:r.state});await record("runner.health_check_failed",{runnerId:r.id,repository:r.repository});}}return out;}
+ async function healthCheck(repository){const out=[];for(const r of runners.values()){if(r.state!=="online"||(repository&&r.repository!==repository))continue;try{const [h,known]=await Promise.all([provider.inspect(r.instance),github.listRunners(r.repository)]);const remote=known.find(x=>x.name===r.instance.name);r.lastSeenAt=new Date().toISOString();r.githubRunnerId=remote?.id;r.state=h.healthy&&remote?.status==="online"?"online":"unhealthy";out.push({runnerId:r.id,state:r.state});if(r.state!=="online")await record("runner.unhealthy",{runnerId:r.id,repository:r.repository});}catch{r.state="unhealthy";out.push({runnerId:r.id,state:r.state});await record("runner.health_check_failed",{runnerId:r.id,repository:r.repository});}}return out;}
  async function recover(repositories=[]) {
   if(typeof provider.listManaged!=="function")throw new Error("RUNNER_PROVIDER_RECOVERY_UNSUPPORTED");
   const managed=await provider.listManaged(),recovered=[];
@@ -78,7 +78,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
  }
  async function reconcileRepository(repository,labels=[],desired=1) {
   if(!Number.isInteger(desired)||desired<0||desired>maxRunnersPerRepository)throw new Error("INVALID_DESIRED_RUNNER_COUNT");
-  const health=await healthCheck();
+  const health=await healthCheck(repository);
   const broken=[...runners.values()].filter(r=>r.repository===repository&&r.state==="unhealthy");
   for(const r of broken)await cleanup(r.id,"automatic-replacement");
   let active=[...runners.values()].filter(r=>r.repository===repository&&r.state==="online");
