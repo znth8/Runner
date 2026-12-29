@@ -16,8 +16,8 @@ test("Runner manager registers a unique per-worker execution label",async()=>{
  const manager=createRunnerManager({github,provider,audit:{write:async event=>events.push(event)}});
  const worker=await manager.provision("owner/private-app",["kit-private"]);
  assert.match(worker.executionLabel,/^kit-host-[a-f0-9]{32}$/);
- assert.ok(worker.labels.includes("kit-private"));
- assert.ok(worker.labels.includes(worker.executionLabel));
+ assert.ok(!worker.labels.includes("kit-private"));
+ assert.deepEqual(worker.labels,[worker.executionLabel]);
  assert.deepEqual(requested.labels,worker.labels);
  assert.equal(worker.instance.name,requested.runnerName);
  assert.ok(events.some(event=>event.type==="runner.provisioned"&&event.labels.includes(worker.executionLabel)));
@@ -26,13 +26,13 @@ test("Runner manager registers a unique per-worker execution label",async()=>{
 test("Runner manager restores the unique execution label from registered runner metadata",async()=>{
  const executionLabel="kit-host-cccccccccccccccccccccccccccccccc";
  const instance={id:"worker-2",name:"kit-12345678",repository:"owner/private-app",containerName:"kit-runner-worker-2",volume:"kit-ws-worker-2"};
- const github={listRunners:async()=>[{id:88,name:instance.name,status:"online",labels:[{name:"kit-private"},{name:executionLabel}]}],removeRunner:async()=>null};
+ const github={listRunners:async()=>[{id:88,name:instance.name,status:"online",labels:[{name:"self-hosted"},{name:"Linux"},{name:"X64"},{name:executionLabel}]}],removeRunner:async()=>null};
  const provider={listManaged:async()=>[instance],inspect:async()=>({healthy:true}),remove:async()=>{},stop:async()=>{}};
  const manager=createRunnerManager({github,provider,audit:{write:async()=>{}}});
  await manager.recover([{repository:"owner/private-app"}]);
  const worker=manager.list({repository:"owner/private-app"})[0];
  assert.equal(worker.executionLabel,executionLabel);
- assert.ok(worker.labels.includes("kit-private"));
+ assert.ok(!worker.labels.includes("kit-private"));
 });
 
 test("Runner manager replaces an exhausted ephemeral worker with a different execution label",async()=>{
@@ -57,4 +57,16 @@ test("Runner manager replaces an exhausted ephemeral worker with a different exe
  assert.equal(second.state,"online");
  assert.notEqual(second.executionLabel,first.executionLabel);
  assert.match(second.executionLabel,/^kit-host-[a-f0-9]{32}$/);
+});
+
+test("recovery marks legacy workers with a shared profile label unhealthy",async()=>{
+ const executionLabel="kit-host-eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+ const instance={id:"worker-legacy",name:"kit-76543210",repository:"owner/private-app",containerName:"kit-runner-legacy",volume:"kit-ws-legacy"};
+ const github={listRunners:async()=>[{id:99,name:instance.name,status:"online",labels:[{name:"self-hosted"},{name:"Linux"},{name:"kit-private"},{name:executionLabel}]}],removeRunner:async()=>null};
+ const provider={listManaged:async()=>[instance],inspect:async()=>({healthy:true}),remove:async()=>{},stop:async()=>{}};
+ const manager=createRunnerManager({github,provider,audit:{write:async()=>{}}});
+ await manager.recover([{repository:"owner/private-app",labels:["kit-private"]}]);
+ const worker=manager.list({repository:"owner/private-app"})[0];
+ assert.equal(worker.state,"unhealthy");
+ assert.equal(worker.executionLabel,executionLabel);
 });
