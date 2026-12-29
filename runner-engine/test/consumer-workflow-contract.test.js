@@ -7,7 +7,7 @@ const consumerWorkflow=await readFile(new URL("../consumer-workflow.example.yml"
 
 test("private repository requests a build through a manual GitHub Actions dispatch",()=>{
  assert.match(consumerWorkflow,/^on:\n  workflow_dispatch:/m);
- assert.match(consumerWorkflow,/uses:\s*znth8\/Runner\/\.github\/workflows\/runner-build\.yml@main/);
+ assert.match(consumerWorkflow,/uses:\s*znth8\/Runner\/\.github\/workflows\/runner-build\.yml@92e5254a8acef13638f8efc76b4514c920450caa/);
  assert.match(consumerWorkflow,/id-token:\s*write/);
  assert.match(consumerWorkflow,/artifact_path:\s*\$\{\{\s*inputs\.artifact_path\s*\}\}/);
  assert.match(consumerWorkflow,/build-command:/);
