@@ -75,4 +75,4 @@ Do not pass secrets to untrusted jobs. Restrict who can write workflows in the c
 
 ### Integration boundary
 
-The host CLI can enqueue, inspect, and cancel jobs. There is not yet an authenticated remote submission API or webhook endpoint for repository workflows to enqueue jobs directly. Do not expose the CLI, queue file, Docker socket, or host credentials over the network as a workaround. A remote intake adapter needs a separately reviewed authentication and authorization design before it is enabled.
+The host CLI can enqueue, inspect, and cancel jobs. The optional signed GitHub Push webhook intake is also implemented: it authenticates the delivery with the App webhook secret, checks the private repository/organization/installation IDs and approved branch/workflow, then verifies the pusher's active organization membership using a Members: read installation token. The listener is loopback-only and remains disabled until the Owner provides the protected policy, webhook secret, App permission, HTTPS tunnel, and dedicated host. Do not expose the CLI, queue file, Docker socket, or host credentials over the network.
