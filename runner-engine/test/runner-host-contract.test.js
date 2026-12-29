@@ -15,7 +15,7 @@ test("cross-repository build example is inert and explicitly deprecated",()=>{
 const dockerProvider=await readFile(new URL("../docker.js",import.meta.url),"utf8");
 const runnerDockerfile=await readFile(new URL("../Dockerfile",import.meta.url),"utf8");
 
-test("optional self-hosted Docker workers have a disposable writable home for tool caches",()=>{
+test("legacy Docker worker source is retained but not part of the hosted execution path",()=>{
  assert.match(dockerProvider,/--tmpfs","\/home\/runner:rw,nosuid,size=512m,uid=1001,gid=1001,mode=0700/);
  assert.match(dockerProvider,/--env","HOME=\/home\/runner/);
  assert.match(runnerDockerfile,/^ENV HOME=\/home\/runner$/m);
@@ -23,20 +23,22 @@ test("optional self-hosted Docker workers have a disposable writable home for to
 
 const daemon=await readFile(new URL("../daemon.mjs",import.meta.url),"utf8");
 
-test("optional host daemon does not run a competing job reconciliation monitor",()=>{
+test("legacy host daemon does not run a competing job reconciliation monitor",()=>{
  assert.doesNotMatch(daemon,/jobs\.startMonitor/);
  assert.doesNotMatch(daemon,/jobs\.stopMonitor/);
 });
 
-const selfHostedWorkflow=await readFile(new URL("../../.github/workflows/runner-host-build.yml",import.meta.url),"utf8");
+const hostedWorkflow=await readFile(new URL("../../.github/workflows/runner-host-build.yml",import.meta.url),"utf8");
 
-test("self-hosted build workflow is Runner-only, main-only and manually dispatched",()=>{
- assert.match(selfHostedWorkflow,/workflow_dispatch:/);
- assert.ok(selfHostedWorkflow.includes('runs-on: [self-hosted, linux, x64,'));
- assert.ok(selfHostedWorkflow.includes("refs/heads/main"));
- assert.match(selfHostedWorkflow,/node-version: "22"/);
- assert.match(selfHostedWorkflow,/npm run build/);
- assert.match(selfHostedWorkflow,/npm test/);
- assert.match(selfHostedWorkflow,/retention-days: 7/);
- assert.doesNotMatch(selfHostedWorkflow,/repository_dispatch:|workflow_call:/);
+test("manual build workflow uses GitHub-hosted compute with bounded permissions and retention",()=>{
+ assert.match(hostedWorkflow,/workflow_dispatch:/);
+ assert.match(hostedWorkflow,/runs-on: ubuntu-latest/);
+ assert.ok(hostedWorkflow.includes("refs/heads/main"));
+ assert.match(hostedWorkflow,/node-version: "22"/);
+ assert.match(hostedWorkflow,/npm run build/);
+ assert.match(hostedWorkflow,/npm run build:gate/);
+ assert.match(hostedWorkflow,/npm test/);
+ assert.match(hostedWorkflow,/retention-days: 7/);
+ assert.match(hostedWorkflow,/persist-credentials: false/);
+ assert.doesNotMatch(hostedWorkflow,/self-hosted|id-token:\s*write|repository_dispatch:|workflow_call:/);
 });
