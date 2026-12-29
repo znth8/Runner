@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 2,
   "scope": "Zenith Runner — GitHub-hosted private build path with optional advanced host engine",
   "defaultExecution": {
     "provider": "GitHub Actions hosted runners",
