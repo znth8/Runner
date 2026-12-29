@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/actions/runner-access-gate/**"
       - ".github/workflows/runner-build.yml"
+      - ".github/workflows/runner-access-check.yml"
       - ".github/workflows/runner-selftest.yml"
       - "runner-engine/**"
 
@@ -34,9 +35,16 @@ jobs:
       - name: Test OIDC verifier
         run: node --test .github/actions/runner-access-gate/test/verify-oidc.test.mjs
 
+  call-access-check:
+    name: Call reusable access-only workflow from Runner
+    needs: gate-tests
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/runner-access-check.yml
+
   call-runner:
     name: Call reusable Runner against its own engine package
-    needs: gate-tests
+    needs: [gate-tests, call-access-check]
     permissions:
       contents: read
       id-token: write
