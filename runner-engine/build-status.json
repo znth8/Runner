@@ -72,11 +72,11 @@
   },
   "latestValidation": {
     "runnerEngineCi": {
-      "runId": 52470082243,
+      "runId": 52479443652,
       "conclusion": "success",
-      "headSha": "31c45609d81936f4f0dbf8d9369be1661d92b0d0",
-      "note": "Last observed engine CI for unchanged engine source before this branch.",
-      "runNumber": 96
+      "headSha": "8cbd120097f599b3b0ec5a3d64339c4b1a9bc7e7",
+      "note": "Latest observed main-branch Runner Engine CI; build, build gate, and tests all completed successfully.",
+      "runNumber": 108
     },
     "hostedWorkflowSelfTest": {
       "runId": 52474729200,
@@ -84,7 +84,7 @@
       "headSha": "fc35b3cfae23b4a72e58478e021b69a9990d8c12",
       "note": "Main branch self-test before this branch."
     },
-    "currentBranchValidation": "PENDING"
+    "currentBranchValidation": "PENDING_CHANGE_BRANCH_VALIDATION"
   },
   "externalGates": [
     {
