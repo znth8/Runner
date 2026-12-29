@@ -3,13 +3,13 @@ name: Runner GitHub-hosted Workflow Self-Test
 on:
   push:
     branches:
-      - runner/host-only-execution-timeouts-v1
+      - main
     paths:
       - ".github/actions/runner-access-gate/**"
       - ".github/workflows/runner-access-check.yml"
       - ".github/workflows/runner-build.yml"
       - ".github/workflows/runner-selftest.yml"
-      - "runner-engine/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
