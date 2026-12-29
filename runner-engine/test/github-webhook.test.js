@@ -38,10 +38,6 @@ function harness({membership={allowed:true,role:"member"},installationId="987"}=
  return {server,queued,events,membershipCalls};
 }
 function signature(body){return "sha256="+createHmac("sha256",secret).update(body).digest("hex");}
-async function post(server,body,{event="push",delivery="123e4567-e89b-42d3-a456-426614174000",sig=signature(body)}={}){
- const listening=await server.address;
- return listening;
-}
 async function send(h,body,options={}){
  const address=h.address;
  const raw=JSON.stringify(body);
@@ -123,7 +119,6 @@ test("rejects public repositories, owner mismatches, and unexpected App installa
  for(let i=0;i<cases.length;i++){
   const h=await running(harness());
   try{
-   if(i===2)h.installationIdProvider=async()=>"987";
    const raw=JSON.stringify(cases[i]);
    const res=await fetch("http://127.0.0.1:"+h.address.port+"/github/webhook",{method:"POST",headers:{"content-type":"application/json","x-github-event":"push","x-github-delivery":"123e4567-e89b-42d3-a456-426614174000","x-hub-signature-256":signature(raw)},body:raw});
    assert.equal(res.status,403);
