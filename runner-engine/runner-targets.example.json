@@ -39,7 +39,10 @@
       "workspaceVolumeIsolation": "per-runner-ephemeral",
       "allowProductionSecrets": false,
       "allowUntrustedPullRequests": false,
-      "allowProductionDeployment": false
+      "allowProductionDeployment": false,
+      "allowedRefs": [
+        "main"
+      ]
     }
   ],
   "hostRequirements": {
