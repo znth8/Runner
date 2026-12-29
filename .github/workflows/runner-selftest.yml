@@ -1,0 +1,22 @@
+name: Runner Reusable Workflow Self-Test
+
+on:
+  push:
+    branches:
+      - runner/reusable-build-final-v2
+    paths:
+      - ".github/workflows/runner-build.yml"
+      - ".github/workflows/runner-selftest.yml"
+      - "runner-engine/**"
+
+permissions:
+  contents: read
+
+jobs:
+  call-runner:
+    name: Call reusable Runner against its own engine package
+    uses: ./.github/workflows/runner-build.yml
+    with:
+      node-version: "22"
+      working-directory: "runner-engine"
+      run-tests: true
