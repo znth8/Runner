@@ -42,7 +42,6 @@ export async function createHostConfig() {
   maxRunnersPerRepository:1,
   maxQueued:500,
   maxAttempts:3,
-  runnerMonitorIntervalMs:30000,
   jobMonitorIntervalMs:15000,
   dispatchIntervalMs:5000
  };
