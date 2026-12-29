@@ -54,7 +54,6 @@ if(config.webhookPolicy){
 }
 
 await manager.recover(config.repositories);
-jobs.startMonitor({intervalMs:config.jobMonitorIntervalMs||15000});
 
 const hostDispatchLoop=createHostDispatchLoop({
  repositories:config.repositories.map(profile=>({repository:profile.repository,labels:profile.labels,runnerLabel:profile.runnerLabel||profile.labels[0]})),
@@ -68,7 +67,7 @@ await config.audit.write({type:"runner.daemon.started",at:new Date().toISOString
 
 async function shutdown(signal){
  if(stopping)return;
- stopping=true;hostDispatchLoop.stop();jobs.stopMonitor();if(webhookServer)await webhookServer.close();
+ stopping=true;hostDispatchLoop.stop();if(webhookServer)await webhookServer.close();
  await config.audit.write({type:"runner.daemon.stopping",signal,at:new Date().toISOString()});
  await manager.close();
  process.exit(0);
