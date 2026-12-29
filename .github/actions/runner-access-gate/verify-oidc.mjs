@@ -42,8 +42,6 @@ function validatePolicy(policy) {
   if (
     policy.schemaVersion !== 1 ||
     policy.issuer !== "https://token.actions.githubusercontent.com" ||
-    typeof policy.audience !== "string" ||
-    policy.audience !== "https://github.com/znth8/Runner" ||
     !Array.isArray(policy.workflowRefPrefixes) ||
     policy.workflowRefPrefixes.length === 0 ||
     policy.workflowRefPrefixes.length > 4 ||
@@ -79,6 +77,8 @@ function validatePolicy(policy) {
       typeof item.repositoryOwner !== "string" ||
       typeof item.repositoryOwnerId !== "string" ||
       !/^\d+$/.test(item.repositoryOwnerId) ||
+      typeof item.audience !== "string" ||
+      item.audience !== `https://github.com/${item.repositoryOwner}` ||
       repositories.has(item.repositoryId)
     ) {
       fail("Runner repository allowlist is malformed.");
@@ -149,10 +149,6 @@ function validateClaims(claims, policy, nowSeconds) {
   if (claims.iss !== policy.issuer) {
     fail("GitHub OIDC issuer mismatch.");
   }
-  if (claims.aud !== policy.audience) {
-    fail("GitHub OIDC audience mismatch.");
-  }
-
   const exp = claims.exp;
   const nbf = claims.nbf;
   const iat = claims.iat;
@@ -196,6 +192,9 @@ function validateClaims(claims, policy, nowSeconds) {
     allowedRepository.repositoryOwnerId !== repositoryOwnerId
   ) {
     fail("Caller repository is not on the Runner allowlist.");
+  }
+  if (claims.aud !== allowedRepository.audience) {
+    fail("GitHub OIDC audience does not match the allowlisted repository owner.");
   }
 
   const [repositoryOwnerName, repositoryName] = repository.split("/");
@@ -282,7 +281,7 @@ export async function verifyGitHubOidcToken(
 }
 
 export async function requestGitHubOidcToken(
-  audience,
+  audience = undefined,
   { env = process.env, fetchImpl = globalThis.fetch } = {},
 ) {
   const requestUrl = env.ACTIONS_ID_TOKEN_REQUEST_URL;
@@ -305,7 +304,12 @@ export async function requestGitHubOidcToken(
   if (url.protocol !== "https:") {
     fail("GitHub Actions OIDC request endpoint must use HTTPS.");
   }
-  url.searchParams.set("audience", audience);
+  if (audience !== undefined) {
+    if (typeof audience !== "string" || audience.length === 0 || audience.length > 1024) {
+      fail("Requested OIDC audience is invalid.");
+    }
+    url.searchParams.set("audience", audience);
+  }
 
   let response;
   try {
@@ -360,7 +364,7 @@ async function main() {
     fail("Trusted Runner access policy could not be loaded.");
   }
   validatePolicy(policy);
-  const token = await requestGitHubOidcToken(policy.audience);
+  const token = await requestGitHubOidcToken();
   const identity = await verifyGitHubOidcToken(token, policy);
   console.log(
     `Runner access gate: allowed actor_id=${identity.actorId} repository_id=${identity.repositoryId} run_id=${identity.runId}`,
