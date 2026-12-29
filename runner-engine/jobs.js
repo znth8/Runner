@@ -65,13 +65,25 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
   async expireStale(now=Date.now()) {
    const jobs=await queue.list(),expired=[];
    for(const job of jobs){
-    const age=now-Date.parse(job.updatedAt);
-    if(job.state==="dispatching"&&!job.externalRunId&&age>120000){
-     const next=await queue.transition(job.id,"failed",{lastErrorCode:"WORKFLOW_RUN_NOT_VISIBLE"});await record("job.dispatch_visibility_timeout",next);expired.push(next);continue;
+    const createdAt=Date.parse(job.createdAt),age=Number.isFinite(createdAt)?Math.max(0,now-createdAt):0;
+    if(job.state==="dispatching"&&!job.externalRunId){
+     const updatedAt=Date.parse(job.updatedAt),dispatchAge=Number.isFinite(updatedAt)?now-updatedAt:Infinity;
+     if(dispatchAge>120000){
+      const next=await queue.transition(job.id,"failed",{lastErrorCode:"WORKFLOW_RUN_NOT_VISIBLE"});await record("job.dispatch_visibility_timeout",next);expired.push(next);
+     }
+     continue;
     }
-    if(job.state!=="running"||age<=job.timeoutMs)continue;
-    try{if(job.externalRunId&&typeof dispatcher.cancelRun==="function")await dispatcher.cancelRun({repository:job.repository,workflow:job.workflow,runId:job.externalRunId});const next=await queue.transition(job.id,"timed_out",{lastErrorCode:"JOB_TIMEOUT"});await record("job.timed_out",next,{externalRunId:job.externalRunId||null});expired.push(next);}
-    catch(error){await record("job.timeout_cancel_failed",job,{errorCode:String(error?.code||error?.message||"CANCEL_FAILED").slice(0,120)});}
+    if(!["queued","dispatching","running"].includes(job.state)||age<=job.timeoutMs)continue;
+    if(job.state==="queued"){
+     const next=await queue.transition(job.id,"timed_out",{lastErrorCode:"RUNNER_CAPACITY_TIMEOUT"});await record("job.timed_out",next,{phase:"waiting_for_runner"});expired.push(next);continue;
+    }
+    try{
+     if(!job.externalRunId||typeof dispatcher.cancelRun!=="function")throw new Error("REMOTE_RUN_CANCELLATION_UNAVAILABLE");
+     await dispatcher.cancelRun({repository:job.repository,workflow:job.workflow,runId:job.externalRunId});
+     const code=job.state==="dispatching"?"RUNNER_START_TIMEOUT":"JOB_TIMEOUT";
+     const next=await queue.transition(job.id,"timed_out",{lastErrorCode:code});
+     await record("job.timed_out",next,{externalRunId:job.externalRunId,phase:job.state==="dispatching"?"waiting_for_runner":"executing"});expired.push(next);
+    }catch(error){await record("job.timeout_cancel_failed",job,{errorCode:String(error?.code||"CANCEL_FAILED").slice(0,120)});}
    }
    return expired;
   },
