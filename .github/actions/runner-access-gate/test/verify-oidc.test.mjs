@@ -20,7 +20,7 @@ const publicJwk = {
 function makeClaims(overrides = {}) {
   return {
     iss: policy.issuer,
-    aud: policy.audience,
+    aud: "https://github.com/znth8",
     exp: nowSeconds + 300,
     nbf: nowSeconds - 10,
     iat: nowSeconds - 10,
@@ -90,6 +90,7 @@ test("accepts the separately allowlisted COVEN repository and Owner identity", a
     repository: "znthapex/coven",
     repository_owner: "znthapex",
     repository_owner_id: "372319149",
+    aud: "https://github.com/znthapex",
     repository_id: "1513940625",
     actor: "nznth",
     actor_id: "372102339",
@@ -257,7 +258,7 @@ test("rejects malformed tokens before making network requests", async () => {
 test("requests an OIDC token only from GitHub's injected Actions endpoint", async () => {
   let requested;
   const value = "header.payload.signature";
-  const result = await requestGitHubOidcToken(policy.audience, {
+  const result = await requestGitHubOidcToken(undefined, {
     env: {
       ACTIONS_ID_TOKEN_REQUEST_URL: "https://actions.example/token?apiVersion=2",
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: "ephemeral-request-token",
@@ -268,13 +269,13 @@ test("requests an OIDC token only from GitHub's injected Actions endpoint", asyn
     },
   });
   assert.equal(result, value);
-  assert.equal(requested.url.searchParams.get("audience"), policy.audience);
+  assert.equal(requested.url.searchParams.has("audience"), false);
   assert.equal(requested.options.headers.authorization, "Bearer ephemeral-request-token");
 });
 
 test("fails closed when the caller has not granted id-token permission", async () => {
   await assert.rejects(
-    () => requestGitHubOidcToken(policy.audience, { env: {}, fetchImpl: async () => new Response("{}") }),
+    () => requestGitHubOidcToken(undefined, { env: {}, fetchImpl: async () => new Response("{}") }),
     /id-token: write/,
   );
 });
