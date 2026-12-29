@@ -2,7 +2,6 @@
   "schemaVersion": 1,
   "issuer": "https://token.actions.githubusercontent.com",
   "audience": "https://github.com/znth8/Runner",
-  "workflowRefPrefix": "znth8/Runner/.github/workflows/runner-build.yml@",
   "allowedActorIds": [
     "194587145",
     "372102339"
@@ -20,5 +19,9 @@
       "repositoryOwner": "znthapex",
       "repositoryOwnerId": "372319149"
     }
+  ],
+  "workflowRefPrefixes": [
+    "znth8/Runner/.github/workflows/runner-build.yml@",
+    "znth8/Runner/.github/workflows/runner-access-check.yml@"
   ]
 }
