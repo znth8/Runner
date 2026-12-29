@@ -18,6 +18,10 @@ test("private consumer workflow is a dispatch-only wrapper for the public Runner
 
 const dockerProvider=await readFile(new URL("../docker.js",import.meta.url),"utf8");
 
+const runnerDockerfile=await readFile(new URL("../Dockerfile",import.meta.url),"utf8");
+
 test("read-only Runner workers provide an ephemeral writable home for tool caches",()=>{
  assert.match(dockerProvider,/--tmpfs","\/home\/runner:rw,nosuid,size=512m,uid=1001,gid=1001,mode=0700/);
+ assert.match(dockerProvider,/--env","HOME=\/home\/runner/);
+ assert.match(runnerDockerfile,/^ENV HOME=\/home\/runner$/m);
 });
