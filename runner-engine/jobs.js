@@ -10,7 +10,7 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
   startMonitor({intervalMs=15000}={}) {
    if(monitor)throw new Error("JOB_MONITOR_ALREADY_RUNNING");
    if(!Number.isInteger(intervalMs)||intervalMs<5000||intervalMs>300000)throw new Error("INVALID_JOB_MONITOR_INTERVAL");
-   monitor=setInterval(async()=>{if(monitorBusy)return;monitorBusy=true;try{const active=[...(await queue.list({state:"dispatching"})),...(await queue.list({state:"running"}))];for(const job of active)await this.reconcile(job.id);await this.expireStale();}catch(error){try{await audit.write({type:"job.monitor_error",at:new Date().toISOString(),errorCode:String(error?.code||error?.message||"JOB_MONITOR_FAILED").slice(0,120)});}catch{}}finally{monitorBusy=false;}},intervalMs);
+   monitor=setInterval(async()=>{if(monitorBusy)return;monitorBusy=true;try{const active=[...(await queue.list({state:"dispatching"})),...(await queue.list({state:"running"}))];for(const job of active)await this.reconcile(job.id);await this.expireStale();}catch(error){try{await audit.write({type:"job.monitor_error",at:new Date().toISOString(),errorCode:String(error?.code||"JOB_MONITOR_FAILED").slice(0,120)});}catch{}}finally{monitorBusy=false;}},intervalMs);
    monitor.unref?.();return Object.freeze({started:true,intervalMs});
   },
   stopMonitor(){if(!monitor)return false;clearInterval(monitor);monitor=null;return true;},
