@@ -1,30 +1,11 @@
-name: Runner Build
-run-name: Runner build
-
-on:
-  workflow_dispatch:
-    inputs:
-      artifact_path:
-        description: Optional output directory or file to attach to this workflow run
-        required: false
-        type: string
-        default: ""
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    name: Build using GitHub-hosted compute
-    permissions:
-      contents: read
-      id-token: write
-    uses: znth8/Runner/.github/workflows/runner-build.yml@92e5254a8acef13638f8efc76b4514c920450caa
-    with:
-      working-directory: "."
-      node-version: "22"
-      install-command: "npm ci"
-      build-command: "npm run build"
-      test-command: "npm test"
-      artifact_path: ${{ inputs.artifact_path }}
-      artifact_name: runner-output
+# DEPRECATED — DO NOT USE AS A CROSS-REPOSITORY BUILD WORKFLOW.
+#
+# Other repositories must not call Runner to build, test, debug, or continue
+# their own projects. The Runner OIDC admission policy now accepts only
+# Runner's own repository identity.
+#
+# Consumers may request already completed, approved artifacts through the
+# authorized artifact-distribution process. Artifact requests must not start
+# a Runner workflow or trigger a rebuild.
+#
+# See ../../README.md and ../../RUNNER_USAGE_POLICY.md.
