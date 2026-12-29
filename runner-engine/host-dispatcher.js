@@ -1,5 +1,8 @@
+import {assertRunnerOnlyProfiles} from "./runner-scope.js";
+
 export function createHostDispatchLoop({repositories,manager,jobs,audit}={}) {
  if(!Array.isArray(repositories)||!repositories.length||!manager||!jobs||!audit||typeof audit.write!=="function")throw new Error("HOST_DISPATCH_DEPENDENCIES_REQUIRED");
+ assertRunnerOnlyProfiles(repositories);
  const profiles=repositories.map(profile=>{
   if(!profile||typeof profile.repository!=="string"||!Array.isArray(profile.labels)||!profile.labels.length)throw new Error("HOST_DISPATCH_PROFILE_INVALID");
   return Object.freeze({...profile});
