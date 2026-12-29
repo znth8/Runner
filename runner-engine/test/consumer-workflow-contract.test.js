@@ -5,26 +5,23 @@ import {readFile} from "node:fs/promises";
 const reusableWorkflow=await readFile(new URL("../../.github/workflows/runner-build.yml",import.meta.url),"utf8");
 const consumerWorkflow=await readFile(new URL("../consumer-workflow.example.yml",import.meta.url),"utf8");
 
-test("private repository requests a build through a manual GitHub Actions dispatch",()=>{
- assert.match(consumerWorkflow,/^on:\n  workflow_dispatch:/m);
- assert.match(consumerWorkflow,/uses:\s*znth8\/Runner\/\.github\/workflows\/runner-build\.yml@92e5254a8acef13638f8efc76b4514c920450caa/);
- assert.match(consumerWorkflow,/id-token:\s*write/);
- assert.match(consumerWorkflow,/artifact_path:\s*\$\{\{\s*inputs\.artifact_path\s*\}\}/);
- assert.match(consumerWorkflow,/build-command:/);
- assert.match(consumerWorkflow,/test-command:/);
- assert.doesNotMatch(consumerWorkflow,/runs-on:|actions\/checkout|kit_job_id|kit_runner_label/);
+test("cross-repository consumer build example is explicitly deprecated and inert",()=>{
+ assert.match(consumerWorkflow,/^# DEPRECATED/m);
+ assert.match(consumerWorkflow,/must not call Runner to build, test, debug, or continue/m);
+ assert.match(consumerWorkflow,/already completed, approved artifacts/m);
+ assert.doesNotMatch(consumerWorkflow,/^on:|workflow_dispatch:|repository_dispatch:|uses:\s*znth8\/Runner/i);
+ assert.doesNotMatch(consumerWorkflow,/id-token:\s*write|build-command:|test-command:/);
 });
 
-test("the shared build workflow uses GitHub-hosted compute and checks caller identity",()=>{
+test("Runner reusable build workflow remains restricted to Runner-only OIDC admission",()=>{
  assert.match(reusableWorkflow,/runs-on:\s*ubuntu-latest/);
  assert.match(reusableWorkflow,/runner-access-gate/);
+ assert.match(reusableWorkflow,/permissions:/);
  assert.doesNotMatch(reusableWorkflow,/self-hosted|kit-host-/);
 });
 
-test("the private caller chooses its language toolchain and commands",()=>{
- assert.match(reusableWorkflow,/setup-command/);
- assert.match(reusableWorkflow,/install-command/);
- assert.match(reusableWorkflow,/build-command/);
- assert.match(reusableWorkflow,/test-command/);
- assert.doesNotMatch(reusableWorkflow,/test -f "\$WORKING_DIRECTORY\/package\.json"/);
+test("Runner build workflow and consumer guidance preserve artifact-only boundary",()=>{
+ assert.match(reusableWorkflow,/workflow_call:/);
+ assert.match(reusableWorkflow,/runner-access-gate/);
+ assert.match(consumerWorkflow,/DEPRECATED/);
 });

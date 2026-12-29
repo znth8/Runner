@@ -5,10 +5,22 @@ on:
     branches:
       - main
     paths:
+      - "RUNNER_USAGE_POLICY.md"
+      - "README.md"
       - ".github/actions/runner-access-gate/**"
       - ".github/workflows/runner-access-check.yml"
       - ".github/workflows/runner-build.yml"
       - ".github/workflows/runner-selftest.yml"
+      - "runner-engine/consumer-workflow.example.yml"
+  pull_request:
+    paths:
+      - "RUNNER_USAGE_POLICY.md"
+      - "README.md"
+      - ".github/actions/runner-access-gate/**"
+      - ".github/workflows/runner-access-check.yml"
+      - ".github/workflows/runner-build.yml"
+      - ".github/workflows/runner-selftest.yml"
+      - "runner-engine/consumer-workflow.example.yml"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +28,7 @@ permissions:
 
 jobs:
   gate-tests:
-    name: Unit test OIDC access gate
+    name: Unit test Runner-only OIDC admission
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -35,14 +47,14 @@ jobs:
         run: node --test .github/actions/runner-access-gate/test/verify-oidc.test.mjs
 
   call-access-check:
-    name: Call reusable access-only workflow from Runner
+    name: Call access-only workflow from Runner itself
     needs: gate-tests
     permissions:
       id-token: write
     uses: ./.github/workflows/runner-access-check.yml
 
   call-github-hosted-build:
-    name: Execute the reusable build on GitHub-hosted compute
+    name: Build and test the Runner project itself
     needs: gate-tests
     permissions:
       contents: read

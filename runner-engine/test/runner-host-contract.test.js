@@ -4,12 +4,12 @@ import {readFile} from "node:fs/promises";
 
 const workflow=await readFile(new URL("../consumer-workflow.example.yml",import.meta.url),"utf8");
 
-test("private consumer requests a GitHub-hosted reusable build",()=>{
- assert.match(workflow,/^run-name:\s*Runner build$/m);
- assert.match(workflow,/uses:\s*znth8\/Runner\/\.github\/workflows\/runner-build\.yml@92e5254a8acef13638f8efc76b4514c920450caa/);
- assert.match(workflow,/id-token:\s*write/);
- assert.match(workflow,/artifact_path/);
- assert.doesNotMatch(workflow,/runs-on:|ubuntu-latest|pull_request:|actions\/checkout|kit_job_id|kit_runner_label/);
+test("cross-repository build example is inert and explicitly deprecated",()=>{
+ assert.match(workflow,/^# DEPRECATED/m);
+ assert.match(workflow,/must not call Runner to build, test, debug, or continue/m);
+ assert.match(workflow,/already completed, approved artifacts/m);
+ assert.doesNotMatch(workflow,/^on:|workflow_dispatch:|repository_dispatch:|uses:\s*znth8\/Runner/i);
+ assert.doesNotMatch(workflow,/id-token:\s*write|build-command:|test-command:/);
 });
 
 const dockerProvider=await readFile(new URL("../docker.js",import.meta.url),"utf8");

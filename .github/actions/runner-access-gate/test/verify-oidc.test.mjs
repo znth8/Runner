@@ -84,24 +84,68 @@ test("accepts a GitHub-signed token for an allowlisted actor, repository and cal
   assert.equal(result.repositoryId, "1515873596");
 });
 
-test("accepts the separately allowlisted COVEN repository and Owner identity", async () => {
-  const token = makeToken({
-    sub: "repo:znthapex/coven:ref:refs/heads/main",
-    repository: "znthapex/coven",
-    repository_owner: "znthapex",
-    repository_owner_id: "372319149",
-    aud: "https://github.com/znthapex",
-    repository_id: "1513940625",
-    actor: "nznth",
-    actor_id: "372102339",
-    workflow_ref: "znthapex/coven/.github/workflows/coven-ci.yml@refs/heads/main",
-  });
-  const result = await verifyGitHubOidcToken(token, policy, {
-    fetchImpl: jwksFetch(),
-    nowSeconds,
-  });
-  assert.equal(result.actorId, "372102339");
-  assert.equal(result.repositoryId, "1513940625");
+
+
+test("rejects every previously allowlisted external repository", async () => {
+  const externalRepositories = [
+    {
+      repository: "znthapex/coven",
+      repository_owner: "znthapex",
+      repository_owner_id: "372319149",
+      repository_id: "1513940625",
+      aud: "https://github.com/znthapex",
+    },
+    {
+      repository: "znthapex/kit",
+      repository_owner: "znthapex",
+      repository_owner_id: "372319149",
+      repository_id: "1506472811",
+      aud: "https://github.com/znthapex",
+    },
+    {
+      repository: "ZenithSovereign/zenith",
+      repository_owner: "ZenithSovereign",
+      repository_owner_id: "373873645",
+      repository_id: "1476522815",
+      aud: "https://github.com/ZenithSovereign",
+    },
+    {
+      repository: "znth8/labrun",
+      repository_owner: "znth8",
+      repository_owner_id: "194587145",
+      repository_id: "1515991158",
+      aud: "https://github.com/znth8",
+    },
+    {
+      repository: "znths/ops",
+      repository_owner: "znths",
+      repository_owner_id: "372335818",
+      repository_id: "1505659347",
+      aud: "https://github.com/znths",
+    },
+    {
+      repository: "znths/factory",
+      repository_owner: "znths",
+      repository_owner_id: "372335818",
+      repository_id: "1506367773",
+      aud: "https://github.com/znths",
+    },
+    {
+      repository: "znths/hub",
+      repository_owner: "znths",
+      repository_owner_id: "372335818",
+      repository_id: "1506403973",
+      aud: "https://github.com/znths",
+    },
+  ];;
+
+  for (const item of externalRepositories) {
+    await mustReject({
+      ...item,
+      sub: `repo:${item.repository}:ref:refs/heads/main`,
+      workflow_ref: `${item.repository}/.github/workflows/runner-build.yml@refs/heads/main`,
+    }, /repository is not on the Runner allowlist/);
+  }
 });
 
 test("rejects an unknown actor even when the repository is allowlisted", async () => {
@@ -132,7 +176,7 @@ test("rejects a repository owner ID mismatch", async () => {
 });
 
 
-test("accepts the access-only workflow used by non-Node caller repositories", async () => {
+test("accepts the access-only workflow when called inside the Runner repository", async () => {
   const token = makeToken({
     job_workflow_ref:
       "znth8/Runner/.github/workflows/runner-access-check.yml@refs/heads/runner/oidc-access-gate-final-v2",
@@ -208,6 +252,29 @@ test("rejects a token whose declared lifetime exceeds the bound", async () => {
   await mustReject({ exp: nowSeconds + 900 }, /time bounds/);
 });
 
+test("accepts GitHub pull request merge refs for the Runner-owned reusable workflow", async () => {
+  const token = makeToken({
+    workflow_ref:
+      "znth8/Runner/.github/workflows/runner-selftest.yml@refs/pull/8/merge",
+    job_workflow_ref:
+      "znth8/Runner/.github/workflows/runner-build.yml@refs/pull/8/merge",
+    ref: "refs/pull/8/merge",
+    event_name: "pull_request",
+  });
+  const result = await verifyGitHubOidcToken(token, policy, {
+    fetchImpl: jwksFetch(),
+    nowSeconds,
+  });
+  assert.equal(result.repositoryId, "1515873596");
+});
+
+test("rejects malformed pull request workflow refs", async () => {
+  await mustReject({
+    job_workflow_ref:
+      "znth8/Runner/.github/workflows/runner-build.yml@refs/pull/0/merge",
+  }, /called Runner workflow ref is invalid/);
+});
+
 test("rejects an invalid called-workflow ref", async () => {
   await mustReject({
     job_workflow_ref:
@@ -280,45 +347,7 @@ test("fails closed when the caller has not granted id-token permission", async (
   );
 });
 
-test("accepts the allowlisted private KIT repository and an authorized actor", async () => {
-  const token = makeToken({
-    sub: "repo:znthapex/kit:ref:refs/heads/main",
-    repository: "znthapex/kit",
-    repository_owner: "znthapex",
-    repository_owner_id: "372319149",
-    aud: "https://github.com/znthapex",
-    repository_id: "1506472811",
-    actor: "znth8",
-    actor_id: "194587145",
-    workflow_ref: "znthapex/kit/.github/workflows/runner-build.yml@refs/heads/main",
-  });
-  const result = await verifyGitHubOidcToken(token, policy, {
-    fetchImpl: jwksFetch(),
-    nowSeconds,
-  });
-  assert.equal(result.repository, "znthapex/kit");
-  assert.equal(result.repositoryId, "1506472811");
-});
 
-test("accepts the allowlisted private Zenith repository and an authorized actor", async () => {
-  const token = makeToken({
-    sub: "repo:ZenithSovereign/zenith:ref:refs/heads/main",
-    repository: "ZenithSovereign/zenith",
-    repository_owner: "ZenithSovereign",
-    repository_owner_id: "373873645",
-    aud: "https://github.com/ZenithSovereign",
-    repository_id: "1476522815",
-    actor: "znth8",
-    actor_id: "194587145",
-    workflow_ref: "ZenithSovereign/zenith/.github/workflows/runner-build.yml@refs/heads/main",
-  });
-  const result = await verifyGitHubOidcToken(token, policy, {
-    fetchImpl: jwksFetch(),
-    nowSeconds,
-  });
-  assert.equal(result.repository, "ZenithSovereign/zenith");
-  assert.equal(result.repositoryId, "1476522815");
-});
 
 test("accepts a reusable Runner workflow pinned to an immutable commit SHA", async () => {
   const pinnedSha = "92e5254a8acef13638f8efc76b4514c920450caa";

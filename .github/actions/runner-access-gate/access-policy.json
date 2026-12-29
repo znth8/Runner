@@ -12,27 +12,6 @@
       "repositoryOwner": "znth8",
       "repositoryOwnerId": "194587145",
       "audience": "https://github.com/znth8"
-    },
-    {
-      "repository": "znthapex/coven",
-      "repositoryId": "1513940625",
-      "repositoryOwner": "znthapex",
-      "repositoryOwnerId": "372319149",
-      "audience": "https://github.com/znthapex"
-    },
-    {
-      "repository": "znthapex/kit",
-      "repositoryId": "1506472811",
-      "repositoryOwner": "znthapex",
-      "repositoryOwnerId": "372319149",
-      "audience": "https://github.com/znthapex"
-    },
-    {
-      "repository": "ZenithSovereign/zenith",
-      "repositoryId": "1476522815",
-      "repositoryOwner": "ZenithSovereign",
-      "repositoryOwnerId": "373873645",
-      "audience": "https://github.com/ZenithSovereign"
     }
   ],
   "workflowRefPrefixes": [
