@@ -7,7 +7,6 @@
       "labels": [
         "zenith-build"
       ],
-      "desiredRunners": 1,
       "resources": {
         "cpu": 2,
         "memoryMb": 4096,
