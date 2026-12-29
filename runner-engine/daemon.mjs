@@ -1,11 +1,13 @@
 import {pathToFileURL} from "node:url";
 import {resolve,isAbsolute} from "node:path";
-import {createGitHubAppInstallationTokenProvider,createGitHubRunnerApi} from "./github.js";
+import {createGitHubAppInstallationTokenProvider,createGitHubRunnerApi,createGitHubOrgMembershipVerifier} from "./github.js";
 import {createGitHubWorkflowDispatcher} from "./dispatcher.js";
 import {createDockerRunnerProvider} from "./docker.js";
 import {createRunnerManager} from "./manager.js";
 import {PersistentJobQueue} from "./persistent-queue.js";
 import {createJobLifecycle} from "./jobs.js";
+import {createHostDispatchLoop} from "./host-dispatcher.js";
+import {createGitHubPushWebhookServer} from "./github-webhook.js";
 
 const configPath=process.env.KIT_RUNNER_HOST_CONFIG;
 if(!configPath||!isAbsolute(configPath))throw new Error("ABSOLUTE_HOST_CONFIG_PATH_REQUIRED");
@@ -38,33 +40,34 @@ const provider=createDockerRunnerProvider({
 const manager=createRunnerManager({github,provider,audit:config.audit,maxRunnersPerRepository:config.maxRunnersPerRepository||1});
 const queue=await PersistentJobQueue.open({filePath:config.queuePath||"/var/lib/kit-runner/jobs.json",maxQueued:config.maxQueued||500});
 const jobs=createJobLifecycle({queue,dispatcher,audit:config.audit,maxAttempts:config.maxAttempts||3});
+let webhookServer=null;
+if(config.webhookPolicy){
+ const webhookSecret=await config.webhookSecretProvider();
+ const membershipVerifier=createGitHubOrgMembershipVerifier({installationTokenProvider});
+ webhookServer=createGitHubPushWebhookServer({
+  profiles:config.repositories,policy:config.webhookPolicy,
+  installationIdProvider:config.installationIdProvider,membershipVerifier,
+  jobs,audit:config.audit,webhookSecret,host:config.webhookHost||"127.0.0.1",port:config.webhookPort??8787
+ });
+ const listening=await webhookServer.listen();
+ await config.audit.write({type:"runner.webhook.started",at:new Date().toISOString(),host:config.webhookHost||"127.0.0.1",port:listening.port});
+}
 
 await manager.recover(config.repositories);
-for(const profile of config.repositories)await manager.reconcileRepository(profile.repository,profile.labels,profile.desiredRunners??1);
-manager.startMonitor({intervalMs:config.runnerMonitorIntervalMs||30000,repositories:config.repositories.map(x=>({repository:x.repository,labels:x.labels,desired:x.desiredRunners??1}))});
-jobs.startMonitor({intervalMs:config.jobMonitorIntervalMs||15000});
 
-let dispatchBusy=false,stopping=false;
-const dispatchTimer=setInterval(async()=>{
- if(dispatchBusy||stopping)return;
- dispatchBusy=true;
- try{
-  for(const profile of config.repositories){
-   const online=manager.list({repository:profile.repository}).some(r=>r.state==="online");
-   if(!online)continue;
-   const pending=await jobs.list({repository:profile.repository,state:"queued"});
-   if(pending.length)await jobs.dispatchNext({repository:profile.repository,runnerLabel:profile.runnerLabel||profile.labels[0]});
-  }
- }catch(error){
-  try{await config.audit.write({type:"runner.dispatch_loop_error",at:new Date().toISOString(),errorCode:String(error?.code||"DISPATCH_LOOP_FAILED").slice(0,120)});}catch{}
- }finally{dispatchBusy=false;}
-},config.dispatchIntervalMs||5000);
-dispatchTimer.unref?.();
+const hostDispatchLoop=createHostDispatchLoop({
+ repositories:config.repositories.map(profile=>({repository:profile.repository,labels:profile.labels,runnerLabel:profile.runnerLabel||profile.labels[0]})),
+ manager,
+ jobs,
+ audit:config.audit
+});
+hostDispatchLoop.start({intervalMs:config.dispatchIntervalMs||5000});
+let stopping=false;
 await config.audit.write({type:"runner.daemon.started",at:new Date().toISOString(),repositories:[...profiles.keys()]});
 
 async function shutdown(signal){
  if(stopping)return;
- stopping=true;clearInterval(dispatchTimer);jobs.stopMonitor();manager.stopMonitor();
+ stopping=true;hostDispatchLoop.stop();if(webhookServer)await webhookServer.close();
  await config.audit.write({type:"runner.daemon.stopping",signal,at:new Date().toISOString()});
  await manager.close();
  process.exit(0);

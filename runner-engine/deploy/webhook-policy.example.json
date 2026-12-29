@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "repositories": [
+    {
+      "repository": "YOUR_ORG/YOUR_PRIVATE_REPOSITORY",
+      "repositoryId": "12345678",
+      "organization": "YOUR_ORG",
+      "organizationId": "1234567",
+      "allowedRoles": [
+        "admin",
+        "member"
+      ],
+      "pushWorkflow": "kit-runner-build.yml",
+      "pushRefs": [
+        "refs/heads/main"
+      ],
+      "jobTimeoutMinutes": 30
+    }
+  ]
+}

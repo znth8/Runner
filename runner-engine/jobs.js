@@ -17,7 +17,8 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
   async enqueue(input){const job=await queue.enqueue(input);await record("job.queued",job,{workflow:job.workflow,ref:job.ref,labels:job.labels});return job;},
   async get(id){return await queue.get(id);},
   async list(filter){return await queue.list(filter);},
-  async dispatchNext({repository,runnerLabel}) {
+  async dispatchNext({repository,runnerLabel,executionLabel}={}) {
+   if(!/^kit-host-[a-f0-9]{32}$/.test(executionLabel??""))throw new Error("RUNNER_HOST_EXECUTION_LABEL_REQUIRED");
    const job=await queue.claim(repository);if(!job)return null;
    if(job.labels.length&&!job.labels.includes(runnerLabel)){const rejected=await queue.transition(job.id,"failed",{lastErrorCode:"RUNNER_LABEL_MISMATCH"});await record("job.dispatch_rejected",rejected,{runnerLabel});return rejected;}
    let accepted;
@@ -30,14 +31,14 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
      await record("job.dispatch_recovered",recovered,{externalRunId:String(existing.id)});
      return Object.freeze({job:recovered,accepted:Object.freeze({accepted:true,recovered:true,runId:String(existing.id)})});
     }
-    accepted=await dispatcher.dispatch({repository:job.repository,workflow:job.workflow,ref:job.ref,runnerLabel,inputs:{kit_job_id:job.id}});
+    accepted=await dispatcher.dispatch({repository:job.repository,workflow:job.workflow,ref:job.ref,runnerLabel:executionLabel,baseRunnerLabel:runnerLabel,inputs:{kit_job_id:job.id}});
    } catch(error) {
     const state=job.attempts<maxAttempts?"queued":"failed";
     const next=await queue.transition(job.id,state,{lastErrorCode:String(error?.code||"DISPATCH_FAILED").slice(0,120)});
     await record("job.dispatch_failed",next,{attempt:job.attempts,errorCode:next.lastErrorCode,requeued:state==="queued"});
     return next;
    }
-   await record("job.dispatched",job,{runnerLabel,acceptedAt:accepted.acceptedAt});
+   await record("job.dispatched",job,{runnerLabel:executionLabel,baseRunnerLabel:runnerLabel,acceptedAt:accepted.acceptedAt});
    return Object.freeze({job:await queue.get(job.id),accepted});
   },
   async reconcile(jobId) {
@@ -65,13 +66,25 @@ export function createJobLifecycle({queue=new JobQueue(),dispatcher,audit,maxAtt
   async expireStale(now=Date.now()) {
    const jobs=await queue.list(),expired=[];
    for(const job of jobs){
-    const age=now-Date.parse(job.updatedAt);
-    if(job.state==="dispatching"&&!job.externalRunId&&age>120000){
-     const next=await queue.transition(job.id,"failed",{lastErrorCode:"WORKFLOW_RUN_NOT_VISIBLE"});await record("job.dispatch_visibility_timeout",next);expired.push(next);continue;
+    const createdAt=Date.parse(job.createdAt),age=Number.isFinite(createdAt)?Math.max(0,now-createdAt):0;
+    if(job.state==="dispatching"&&!job.externalRunId){
+     const updatedAt=Date.parse(job.updatedAt),dispatchAge=Number.isFinite(updatedAt)?now-updatedAt:Infinity;
+     if(dispatchAge>120000){
+      const next=await queue.transition(job.id,"failed",{lastErrorCode:"WORKFLOW_RUN_NOT_VISIBLE"});await record("job.dispatch_visibility_timeout",next);expired.push(next);
+     }
+     continue;
     }
-    if(job.state!=="running"||age<=job.timeoutMs)continue;
-    try{if(job.externalRunId&&typeof dispatcher.cancelRun==="function")await dispatcher.cancelRun({repository:job.repository,workflow:job.workflow,runId:job.externalRunId});const next=await queue.transition(job.id,"timed_out",{lastErrorCode:"JOB_TIMEOUT"});await record("job.timed_out",next,{externalRunId:job.externalRunId||null});expired.push(next);}
-    catch(error){await record("job.timeout_cancel_failed",job,{errorCode:String(error?.code||error?.message||"CANCEL_FAILED").slice(0,120)});}
+    if(!["queued","dispatching","running"].includes(job.state)||age<=job.timeoutMs)continue;
+    if(job.state==="queued"){
+     const next=await queue.transition(job.id,"timed_out",{lastErrorCode:"RUNNER_CAPACITY_TIMEOUT"});await record("job.timed_out",next,{phase:"waiting_for_runner"});expired.push(next);continue;
+    }
+    try{
+     if(!job.externalRunId||typeof dispatcher.cancelRun!=="function")throw new Error("REMOTE_RUN_CANCELLATION_UNAVAILABLE");
+     await dispatcher.cancelRun({repository:job.repository,workflow:job.workflow,runId:job.externalRunId});
+     const code=job.state==="dispatching"?"RUNNER_START_TIMEOUT":"JOB_TIMEOUT";
+     const next=await queue.transition(job.id,"timed_out",{lastErrorCode:code});
+     await record("job.timed_out",next,{externalRunId:job.externalRunId,phase:job.state==="dispatching"?"waiting_for_runner":"executing"});expired.push(next);
+    }catch(error){await record("job.timeout_cancel_failed",job,{errorCode:String(error?.code||"CANCEL_FAILED").slice(0,120)});}
    }
    return expired;
   },

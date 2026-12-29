@@ -58,3 +58,17 @@ test("reusing an idempotency key for different work is rejected",async()=>{
   await assert.rejects(()=>queue.enqueue(input({ref:"release"})),/IDEMPOTENCY_KEY_CONFLICT/);
  } finally { await rm(dir,{recursive:true,force:true}); }
 });
+
+test("queued jobs can be marked timed out durably and are not redispatched after restart",async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"runner-queue-timeout-"));
+ const file=join(dir,"jobs.json");
+ try {
+  const queue=await PersistentJobQueue.open({filePath:file});
+  const queued=await queue.enqueue(input({idempotencyKey:"timeout:runner:build"}));
+  const expired=await queue.transition(queued.id,"timed_out",{lastErrorCode:"RUNNER_CAPACITY_TIMEOUT"});
+  assert.equal(expired.state,"timed_out");
+  const restarted=await PersistentJobQueue.open({filePath:file});
+  assert.equal((await restarted.get(queued.id)).state,"timed_out");
+  assert.equal((await restarted.list({state:"queued"})).length,0);
+ } finally { await rm(dir,{recursive:true,force:true}); }
+});

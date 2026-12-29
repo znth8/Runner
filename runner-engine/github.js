@@ -5,7 +5,11 @@ function validRepository(repo){if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(rep
 function validPermissions(value){
  if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("INVALID_GITHUB_APP_PERMISSIONS");
  const entries=Object.entries(value);
- if(entries.length!==1||!["administration","actions"].includes(entries[0][0])||!["read","write"].includes(entries[0][1]))throw new Error("GITHUB_APP_PERMISSION_NOT_ALLOWED");
+ if(entries.length!==1)throw new Error("GITHUB_APP_PERMISSION_NOT_ALLOWED");
+ const [name,level]=entries[0];
+ const allowed=(name==="members"&&level==="read")||
+  (["administration","actions"].includes(name)&&["read","write"].includes(level));
+ if(!allowed)throw new Error("GITHUB_APP_PERMISSION_NOT_ALLOWED");
  return Object.fromEntries(entries);
 }
 function appJwt(appId,privateKey,now){
@@ -30,7 +34,7 @@ export function createGitHubAppInstallationTokenProvider({appId,installationIdPr
   const response=await fetchImpl(API+"/app/installations/"+String(installationId)+"/access_tokens",{
    method:"POST",
    headers:{accept:"application/vnd.github+json",authorization:"Bearer "+jwt,"x-github-api-version":"2022-11-28","content-type":"application/json"},
-   body:JSON.stringify({repositories:[repoName],permissions:allowed}),
+   body:JSON.stringify(allowed.members?{permissions:allowed}:{repositories:[repoName],permissions:allowed}),
    redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)
   });
   if(!response.ok)throw new Error("GITHUB_APP_TOKEN_API_"+response.status);
@@ -58,4 +62,32 @@ export function createGitHubRunnerApi({installationTokenProvider,fetchImpl=globa
   async listRunners(repo){const d=await request(repo,"","GET");return Array.isArray(d?.runners)?d.runners:[];},
   async removeRunner(repo,id){if(!Number.isInteger(id)||id<1)throw new Error("INVALID_RUNNER_ID");return request(repo,String(id),"DELETE");}
  });
+}
+
+
+export function createGitHubOrgMembershipVerifier({installationTokenProvider,fetchImpl=globalThis.fetch}={}) {
+ if(typeof installationTokenProvider!=="function"||typeof fetchImpl!=="function")throw new Error("GITHUB_ORG_MEMBERSHIP_DEPENDENCIES_REQUIRED");
+ return async function verifyOrganizationMembership({repository,organization,actor,actorId,allowedRoles=["admin","member"]}={}) {
+  validRepository(repository);
+  if(typeof organization!=="string"||! /^[A-Za-z0-9-]{1,39}$/.test(organization)||
+     typeof actor!=="string"||! /^[A-Za-z0-9-]{1,39}$/.test(actor)||
+     typeof actorId!=="string"||! /^\d+$/.test(actorId)||
+     !Array.isArray(allowedRoles)||allowedRoles.length===0||
+     allowedRoles.some(role=>!["admin","member"].includes(role)))throw new Error("GITHUB_ORG_MEMBERSHIP_INPUT_INVALID");
+  const token=await installationTokenProvider({repository,permissions:{members:"read"}});
+  if(typeof token!=="string"||token.length<20||token.length>8192)throw new Error("GITHUB_INSTALLATION_TOKEN_INVALID");
+  const response=await fetchImpl(API+"/orgs/"+encodeURIComponent(organization)+"/memberships/"+encodeURIComponent(actor),{
+   method:"GET",
+   headers:{accept:"application/vnd.github+json",authorization:"Bearer "+token,"x-github-api-version":"2022-11-28"},
+   redirect:"error",cache:"no-store",signal:AbortSignal.timeout(10000)
+  });
+  if(response.status===404)return Object.freeze({allowed:false,reason:"NOT_ORGANIZATION_MEMBER",role:null});
+  if(!response.ok)throw new Error("GITHUB_ORG_MEMBERSHIP_API_"+response.status);
+  const data=await response.json();
+  const returnedId=String(data?.user?.id??"");
+  const active=data?.state==="active";
+  const role=typeof data?.role==="string"?data.role:null;
+  const allowed=active&&returnedId===actorId&&allowedRoles.includes(role);
+  return Object.freeze({allowed,reason:allowed?null:!active?"MEMBERSHIP_NOT_ACTIVE":returnedId!==actorId?"ACTOR_ID_MISMATCH":"ORGANIZATION_ROLE_NOT_ALLOWED",role});
+ };
 }

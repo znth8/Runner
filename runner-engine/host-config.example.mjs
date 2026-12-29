@@ -11,11 +11,30 @@ export async function createHostConfig() {
  const installationsPath=requiredPath("KIT_GITHUB_INSTALLATIONS_FILE");
  const privateKeyPath=requiredPath("KIT_GITHUB_APP_PRIVATE_KEY_FILE");
  const auditPath=requiredPath("KIT_RUNNER_AUDIT_FILE");
+ const webhookPolicyPath=process.env.KIT_RUNNER_WEBHOOK_POLICY_FILE||null;
+ const webhookSecretPath=process.env.KIT_RUNNER_GITHUB_WEBHOOK_SECRET_FILE||null;
+ if(Boolean(webhookPolicyPath)!==Boolean(webhookSecretPath))throw new Error("WEBHOOK_POLICY_AND_SECRET_MUST_BE_CONFIGURED_TOGETHER");
+ let webhookPolicy=null,webhookSecretProvider=null,webhookPort=8787;
+ if(webhookPolicyPath){
+  if(!isAbsolute(webhookPolicyPath)||!isAbsolute(webhookSecretPath))throw new Error("WEBHOOK_CONFIG_PATHS_MUST_BE_ABSOLUTE");
+  webhookPolicy=JSON.parse(await readFile(webhookPolicyPath,"utf8"));
+  webhookPort=process.env.KIT_RUNNER_WEBHOOK_PORT?Number(process.env.KIT_RUNNER_WEBHOOK_PORT):8787;
+  if(!Number.isInteger(webhookPort)||webhookPort<0||webhookPort>65535)throw new Error("WEBHOOK_PORT_INVALID");
+  webhookSecretProvider=async()=>{
+   const info=await stat(webhookSecretPath),mode=info.mode&0o777;
+   const ownerAccess=process.getuid?.()===info.uid&&(mode&0o400)!==0;
+   const groupAccess=(process.getgid?.()===info.gid||process.getgroups?.().includes(info.gid))&&(mode&0o040)!==0;
+   if(!info.isFile()||(mode&0o037)!==0||(!ownerAccess&&!groupAccess))throw new Error("GITHUB_WEBHOOK_SECRET_FILE_PERMISSIONS_INVALID");
+   const secret=await readFile(webhookSecretPath,"utf8");
+   if(Buffer.byteLength(secret)<32)throw new Error("GITHUB_WEBHOOK_SECRET_TOO_SHORT");
+   return secret.trim();
+  };
+ }
  const queuePath=process.env.KIT_RUNNER_QUEUE_FILE||"/var/lib/kit-runner/jobs.json";
  const targets=JSON.parse(await readFile(targetsPath,"utf8"));
  const installations=JSON.parse(await readFile(installationsPath,"utf8"));
  if(!Array.isArray(targets.repositories)||!targets.repositories.length||!installations||typeof installations!=="object")throw new Error("HOST_TARGETS_OR_INSTALLATIONS_INVALID");
- for(const p of targets.repositories){if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository??"")||!Array.isArray(p.labels)||!p.labels.length||p.labels.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]{1,64}$/.test(x))||!Array.isArray(p.allowedEgressHosts)||!p.allowedEgressHosts.length||!Array.isArray(p.allowedWorkflows)||!p.allowedWorkflows.length||p.allowedWorkflows.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]+\.ya?ml$/.test(x))||!Number.isInteger(p.desiredRunners)||p.desiredRunners<0||p.desiredRunners>1||!p.resources||!Number.isInteger(p.resources.cpu)||p.resources.cpu<1||p.resources.cpu>16||!Number.isInteger(p.resources.memoryMb)||p.resources.memoryMb<512||p.resources.memoryMb>65536||!Number.isInteger(p.resources.pidsLimit)||p.resources.pidsLimit<32||p.resources.pidsLimit>4096||!/^\d+$/.test(String(installations[p.repository]??"")))throw new Error("HOST_REPOSITORY_PROFILE_INVALID");}
+ for(const p of targets.repositories){if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository??"")||!Array.isArray(p.labels)||!p.labels.length||p.labels.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]{1,64}$/.test(x))||!Array.isArray(p.allowedEgressHosts)||!p.allowedEgressHosts.length||!Array.isArray(p.allowedWorkflows)||!p.allowedWorkflows.length||p.allowedWorkflows.some(x=>typeof x!=="string"||!/^[A-Za-z0-9_.-]+\.ya?ml$/.test(x))||!p.resources||!Number.isInteger(p.resources.cpu)||p.resources.cpu<1||p.resources.cpu>16||!Number.isInteger(p.resources.memoryMb)||p.resources.memoryMb<512||p.resources.memoryMb>65536||!Number.isInteger(p.resources.pidsLimit)||p.resources.pidsLimit<32||p.resources.pidsLimit>4096||!/^\d+$/.test(String(installations[p.repository]??"")))throw new Error("HOST_REPOSITORY_PROFILE_INVALID");}
  await mkdir(dirname(auditPath),{recursive:true,mode:0o700});
  const audit={
   async write(event) {
@@ -26,24 +45,23 @@ export async function createHostConfig() {
  return {
   appId:process.env.KIT_GITHUB_APP_ID,
   installationIdProvider:async({repository})=>installations[repository],
-  privateKeyProvider:async()=>{const info=await stat(privateKeyPath);if(!info.isFile()||(info.mode&0o077)!==0)throw new Error("GITHUB_APP_PRIVATE_KEY_FILE_PERMISSIONS_INVALID");return readFile(privateKeyPath,"utf8");},
+  privateKeyProvider:async()=>{const info=await stat(privateKeyPath),mode=info.mode&0o777;const ownerAccess=process.getuid?.()===info.uid&&(mode&0o400)!==0;const groupAccess=(process.getgid?.()===info.gid||process.getgroups?.().includes(info.gid))&&(mode&0o040)!==0;if(!info.isFile()||(mode&0o037)!==0||(!ownerAccess&&!groupAccess))throw new Error("GITHUB_APP_PRIVATE_KEY_FILE_PERMISSIONS_INVALID");return readFile(privateKeyPath,"utf8");},
   repositories:targets.repositories.map(profile=>({
    repository:profile.repository,
    labels:profile.labels,
    runnerLabel:profile.labels?.[0],
-   desiredRunners:profile.desiredRunners,
    resources:profile.resources,
    allowedEgressHosts:profile.allowedEgressHosts,
    allowedWorkflows:profile.allowedWorkflows
   })),
   audit,
   queuePath,
+  ...(webhookPolicy?{webhookPolicy,webhookSecretProvider,webhookHost:"127.0.0.1",webhookPort}:{}),
   runnerImage:process.env.KIT_RUNNER_IMAGE||"kit-github-runner:local",
   gatewayImage:process.env.KIT_EGRESS_IMAGE||"kit-egress-gateway:local",
   maxRunnersPerRepository:1,
   maxQueued:500,
   maxAttempts:3,
-  runnerMonitorIntervalMs:30000,
   jobMonitorIntervalMs:15000,
   dispatchIntervalMs:5000
  };

@@ -1,27 +1,20 @@
 # Zenith Runner
 
-Standalone Runner engine for the Zenith organization. Source repository is public; execution credentials and operational usage data must remain private.
+Reusable build workflow and supporting Runner engine for private repositories.
 
-The engine implementation is being migrated from the KIT runner-engine package. No production host or GitHub App credentials are embedded in this repository.
+## Default execution model
 
-## Execution architecture
+The standard build path uses **GitHub-hosted Actions compute**. A private repository manually starts a workflow, which calls the public reusable workflow in this repository. The called build runs on `ubuntu-latest` using the caller repository's GitHub Actions context.
 
-The repository contains the standalone Runner engine and host deployment package. The host daemon is designed to provision short-lived, repository-scoped Docker workers registered as GitHub Actions self-hosted runners. A workflow in an allowlisted private repository then executes on the Runner host, while its run history and artifacts remain in that private repository.
+The checkout remains in the caller's private repository. GitHub checks it out only into the temporary hosted runner for that workflow; the source is not copied into this public Runner repository. Workflow logs, run history, and optional build artifacts remain attached to the private caller's Actions run.
 
-The reusable workflow `.github/workflows/runner-build.yml` is a separate hosted-build helper. It runs on GitHub-hosted compute in the caller repository and does not use the persistent Runner host.
+**No separate Linux machine, Docker host, GitHub App, webhook service, Google Drive, or external task queue is required for this build path.** GitHub Actions provides the workflow queue and compute.
 
-## Current activation status
+## Quick setup in a private repository
 
-- Engine source, queue, dispatcher, Docker worker provider, daemon, CLI, and deployment templates are present.
-- Build and automated tests run in GitHub Actions.
-- The host-side CLI can enqueue and inspect jobs; repository-scoped idempotency is supported.
-- A dedicated Linux/Docker host, GitHub App installation and credentials, host firewall validation, and a real private-repository worker acceptance test are not provisioned here.
-- There is not yet an authenticated remote job-submission API for repositories to enqueue work directly. Do not expose host credentials, Docker socket, or queue files to bridge this gap.
+Copy [the consumer workflow example](runner-engine/consumer-workflow.example.yml) into the private repository as `.github/workflows/runner-build.yml`. Then open the private repository's **Actions** tab, select **Runner Build**, and choose **Run workflow**.
 
-
-## Reusable build workflow — closed caller access
-
-Node.js repositories can call the reusable workflow:
+The reusable workflow accepts project-specific commands, so Node.js, TypeScript, Python, Go, Rust, and other projects can supply the appropriate setup, install, build, and test commands. For example:
 
 ```yaml
 jobs:
@@ -31,32 +24,36 @@ jobs:
       id-token: write
     uses: znth8/Runner/.github/workflows/runner-build.yml@main
     with:
+      working-directory: "worker"
       node-version: "22"
-      working-directory: "."
-      run-tests: true
+      install-command: "npm install"
+      build-command: "npm run types"
+      test-command: "npm test"
 ```
 
-The caller job must grant `id-token: write`. Before checkout or execution, the Runner workflow obtains a GitHub-signed OIDC token, verifies it against GitHub's public signing keys, and checks the actor ID, immutable repository ID, repository owner ID, caller workflow, and the exact Runner reusable workflow reference. No allowlist is accepted as a caller-supplied input.
+Set `node-version` only when the project needs Node.js. For other stacks, use `setup-command` to install or prepare tools available on the hosted Ubuntu image, and set the project's own build/test commands.
 
-The closed initial allowlist is:
-- Owner actors: `194587145` (`znth8`) and `372102339` (`nznth`).
-- Caller repositories: `znth8/Runner` (ID `1515873596`) and `znthapex/coven` (ID `1513940625`).
+The caller job must grant `id-token: write` so the reusable workflow can perform the signed OIDC admission check. The caller's actor, immutable repository ID, owner ID, and called Runner workflow reference are checked against the closed policy in `.github/actions/runner-access-gate/access-policy.json` before checkout or build. New private callers must be explicitly allowlisted by verified immutable IDs.
 
-Both actor and repository identities must match. Reading the public Runner repository or knowing the workflow URL does not grant access. Additions require a reviewed change to `.github/actions/runner-access-gate/access-policy.json`.
+To save build output, pass a relative path such as `dist/` through the optional `artifact_path` input. The artifact is attached to the same private repository's workflow run with 7-day retention. Leave it blank when no output artifact is needed.
 
-The self-test validates the OIDC verifier with synthetic signed tokens, including deny paths, then invokes the reusable workflow from the Runner repository using a live GitHub OIDC token. The separate COVEN allowlist case is covered by signed unit-test fixtures; a live COVEN caller workflow has not yet been connected.
+The example uses manual dispatch by default so builds do not consume Actions compute on every push.
 
+## Compute and cost
 
-## Access-only workflow for non-Node repositories
+For reusable workflows, GitHub selects the hosted runner from the **caller repository's context**, and usage is charged to the caller repository owner. The included compute allowance depends on the owner's GitHub plan. Usage beyond that allowance may be billed or blocked, depending on billing settings. The reusable build has a 30-minute timeout and optional 7-day artifact retention to bound usage.
 
-A non-Node caller can validate its Runner admission without running a build:
+Public repositories have different standard-runner billing treatment. See the official [GitHub Actions billing documentation](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
-```yaml
-jobs:
-  runner-access:
-    permissions:
-      id-token: write
-    uses: znth8/Runner/.github/workflows/runner-access-check.yml@main
-```
+## Security boundaries
 
-The access-only workflow performs only the signed OIDC identity check. It does not checkout the caller repository, install dependencies, execute caller code, or request any application secrets. COVEN is the first intended non-Node caller; the separate COVEN integration PR uses this workflow for an identity-only acceptance check.
+- Private code is checked out by the caller's workflow, not committed or mirrored into the public Runner repository.
+- The OIDC gate validates GitHub-signed caller identity before code checkout.
+- The called workflow grants only `contents: read` and `id-token: write`; it does not pass application secrets to build steps.
+- Checkout uses `persist-credentials: false`.
+- Build and test commands execute in GitHub's temporary hosted runner. They are discarded after the run; only an explicitly uploaded artifact is retained in the private caller repository.
+- Enable public reusable workflows in the owning organization if its Actions policy blocks them.
+
+## Optional advanced host engine
+
+The repository still contains an optional self-hosted/Docker engine, daemon, queue, and deployment material for a separate advanced deployment. That path is **not used by the default GitHub-hosted build workflow** and does not need to be configured to use GitHub-hosted compute.

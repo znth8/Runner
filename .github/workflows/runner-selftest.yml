@@ -1,13 +1,13 @@
-name: Runner Reusable Workflow Self-Test
+name: Runner GitHub-hosted Workflow Self-Test
 
 on:
   push:
     branches:
-      - runner/oidc-access-gate-final-v2
+      - runner/host-only-execution-timeouts-v1
     paths:
       - ".github/actions/runner-access-gate/**"
-      - ".github/workflows/runner-build.yml"
       - ".github/workflows/runner-access-check.yml"
+      - ".github/workflows/runner-build.yml"
       - ".github/workflows/runner-selftest.yml"
       - "runner-engine/**"
 
@@ -23,15 +23,14 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "22"
-
+          package-manager-cache: false
       - name: Test OIDC verifier
         run: node --test .github/actions/runner-access-gate/test/verify-oidc.test.mjs
 
@@ -42,14 +41,15 @@ jobs:
       id-token: write
     uses: ./.github/workflows/runner-access-check.yml
 
-  call-runner:
-    name: Call reusable Runner against its own engine package
-    needs: [gate-tests, call-access-check]
+  call-github-hosted-build:
+    name: Execute the reusable build on GitHub-hosted compute
+    needs: gate-tests
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/runner-build.yml
     with:
-      node-version: "22"
       working-directory: "runner-engine"
-      run-tests: true
+      node-version: "22"
+      build-command: "npm run build && npm run build:gate"
+      test-command: "npm test"

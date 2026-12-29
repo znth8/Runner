@@ -3,7 +3,7 @@ import {mkdir,readFile,open,rename,chmod,rm,stat} from "node:fs/promises";
 import {dirname,isAbsolute} from "node:path";
 
 const TERMINAL=new Set(["succeeded","failed","cancelled","timed_out"]);
-const TRANSITIONS={queued:new Set(["dispatching","cancelled"]),dispatching:new Set(["dispatching","running","queued","failed","cancelled"]),running:new Set(["succeeded","failed","cancelled","timed_out"])};
+const TRANSITIONS={queued:new Set(["dispatching","cancelled","timed_out"]),dispatching:new Set(["dispatching","running","queued","failed","cancelled","timed_out"]),running:new Set(["succeeded","failed","cancelled","timed_out"])};
 const DETAIL_KEYS=new Set(["lastErrorCode","externalRunId","externalRunUrl","conclusion"]);
 const validRepo=value=>/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value??"");
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));

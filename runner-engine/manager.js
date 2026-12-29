@@ -13,9 +13,10 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
    if(active.length>=maxRunnersPerRepository)throw new Error("REPOSITORY_RUNNER_LIMIT");
    const token=await github.createRegistrationToken(repository);
    if(Date.parse(token.expiresAt)<=Date.now())throw new Error("REGISTRATION_TOKEN_EXPIRED");
-   const id=randomUUID();let instance,remote;
+   const id=randomUUID(),runnerName="kit-"+id.slice(0,8),executionLabel="kit-host-"+id.replace(/-/g,"");
+   const assignedLabels=[executionLabel];let instance,remote;
    try {
-    instance=await provider.provision({repository,labels:[...new Set(labels)],registrationToken:token.token,runnerName:"kit-"+id.slice(0,8)});
+    instance=await provider.provision({repository,labels:assignedLabels,registrationToken:token.token,runnerName});
     const registrationDeadline=Date.now()+60000;
     while(Date.now()<registrationDeadline){
      try{remote=(await github.listRunners(repository)).find(x=>x.name===instance.name);}catch{}
@@ -27,7 +28,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
     if(instance){await provider.stop(instance).catch(()=>{});await provider.remove(instance).catch(()=>{});}
     throw error;
    }
-   const runner={id,repository,labels:[...new Set(labels)],instance,state:"online",githubRunnerId:remote.id,createdAt:new Date().toISOString(),lastSeenAt:new Date().toISOString()};
+   const runner={id,repository,labels:assignedLabels,executionLabel,instance,state:"online",githubRunnerId:remote.id,createdAt:new Date().toISOString(),lastSeenAt:new Date().toISOString()};
    runners.set(id,runner);
    try{await record("runner.provisioned",{runnerId:id,repository,labels:runner.labels});}catch(error){runners.delete(id);await provider.stop(instance).catch(()=>{});await provider.remove(instance).catch(()=>{});throw error;}
    return Object.freeze({...runner,instance:{...instance}});
@@ -51,7 +52,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
    }
   });
  }
- async function healthCheck(){const out=[];for(const r of runners.values()){if(r.state!=="online")continue;try{const [h,known]=await Promise.all([provider.inspect(r.instance),github.listRunners(r.repository)]);const remote=known.find(x=>x.name===r.instance.name);r.lastSeenAt=new Date().toISOString();r.githubRunnerId=remote?.id;r.state=h.healthy&&remote?.status==="online"?"online":"unhealthy";out.push({runnerId:r.id,state:r.state});if(r.state!=="online")await record("runner.unhealthy",{runnerId:r.id,repository:r.repository});}catch{r.state="unhealthy";out.push({runnerId:r.id,state:r.state});await record("runner.health_check_failed",{runnerId:r.id,repository:r.repository});}}return out;}
+ async function healthCheck(repository){const out=[];for(const r of runners.values()){if(r.state!=="online"||(repository&&r.repository!==repository))continue;try{const [h,known]=await Promise.all([provider.inspect(r.instance),github.listRunners(r.repository)]);const remote=known.find(x=>x.name===r.instance.name);r.lastSeenAt=new Date().toISOString();r.githubRunnerId=remote?.id;r.state=h.healthy&&remote?.status==="online"?"online":"unhealthy";out.push({runnerId:r.id,state:r.state});if(r.state!=="online")await record("runner.unhealthy",{runnerId:r.id,repository:r.repository});}catch{r.state="unhealthy";out.push({runnerId:r.id,state:r.state});await record("runner.health_check_failed",{runnerId:r.id,repository:r.repository});}}return out;}
  async function recover(repositories=[]) {
   if(typeof provider.listManaged!=="function")throw new Error("RUNNER_PROVIDER_RECOVERY_UNSUPPORTED");
   const managed=await provider.listManaged(),recovered=[];
@@ -61,7 +62,10 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
    const remote=registered.find(x=>x.name===instance.name);
    if(!remote){await provider.remove(instance);await record("runner.orphan_removed",{runnerId:instance.id,repository:instance.repository});continue;}
    const health=await provider.inspect(instance);
-   const runner={id:instance.id,repository:instance.repository,labels:Array.isArray(remote.labels)?remote.labels.map(x=>x.name):[],instance,state:health.healthy&&remote.status==="online"?"online":"unhealthy",createdAt:new Date().toISOString(),lastSeenAt:new Date().toISOString(),githubRunnerId:remote.id};
+   const recoveredLabels=Array.isArray(remote.labels)?remote.labels.map(x=>x.name):[],executionLabel=recoveredLabels.find(label=>/^kit-host-[a-f0-9]{32}$/.test(label))||null;
+   const profile=repositories.find(item=>item.repository===instance.repository);
+   const hasSharedProfileLabel=Boolean(profile?.labels?.some(label=>recoveredLabels.includes(label)));
+   const runner={id:instance.id,repository:instance.repository,labels:recoveredLabels,executionLabel,instance,state:executionLabel&&!hasSharedProfileLabel&&health.healthy&&remote.status==="online"?"online":"unhealthy",createdAt:new Date().toISOString(),lastSeenAt:new Date().toISOString(),githubRunnerId:remote.id};
    runners.set(runner.id,runner);recovered.push({runnerId:runner.id,repository:runner.repository,state:runner.state});
    await record("runner.recovered",{runnerId:runner.id,repository:runner.repository,state:runner.state});
   }
@@ -74,7 +78,7 @@ export function createRunnerManager({github,provider,audit,maxRunnersPerReposito
  }
  async function reconcileRepository(repository,labels=[],desired=1) {
   if(!Number.isInteger(desired)||desired<0||desired>maxRunnersPerRepository)throw new Error("INVALID_DESIRED_RUNNER_COUNT");
-  const health=await healthCheck();
+  const health=await healthCheck(repository);
   const broken=[...runners.values()].filter(r=>r.repository===repository&&r.state==="unhealthy");
   for(const r of broken)await cleanup(r.id,"automatic-replacement");
   let active=[...runners.values()].filter(r=>r.repository===repository&&r.state==="online");
