@@ -1,0 +1,44 @@
+name: Runner Host Build
+run-name: ${{ inputs.kit_job_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      kit_job_id:
+        description: Runner queue job identifier
+        required: true
+        type: string
+      kit_runner_label:
+        description: Repository-scoped Runner worker label
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Deliberately self-hosted: the actual compute is the ephemeral worker on the Runner host.
+    runs-on: [self-hosted, linux, "${{ inputs.kit_runner_label }}"]
+    timeout-minutes: 30
+    steps:
+      - name: Assert execution is on the Runner host
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_ENVIRONMENT:-}" != "self-hosted" ]]; then
+            echo "Refusing to build: this job is not running on a self-hosted worker." >&2
+            exit 1
+          fi
+          if [[ ! "${RUNNER_NAME:-}" =~ ^kit-[a-f0-9]{8}$ ]]; then
+            echo "Refusing to build: this is not a Runner-managed ephemeral worker." >&2
+            exit 1
+          fi
+          echo "Verified Runner-host execution on ${RUNNER_NAME}."
+      - name: Checkout private repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build and test
+        shell: bash
+        run: ./ci/build.sh
