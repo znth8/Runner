@@ -9,12 +9,12 @@ const labelB="kit-host-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 function harness({queue=["job-1","job-2"]}={}){
  const jobsById=new Map(queue.map(id=>[id,{id,state:"queued"}]));
  const dispatches=[],reconciles=[],scales=[],events=[];
- let worker=null,workerNumber=0;
+ let worker=null,workerNumber=0,reconcileCalls=0;
  const jobs={
   list:async({repository})=>[...jobsById.values()].filter(j=>j.repository===repository||!j.repository),
   reconcile:async id=>{
-   const job=jobsById.get(id);
-   if(job?.state==="dispatching"){job.state="succeeded";job.repository=profile.repository;}
+   const job=jobsById.get(id);reconcileCalls++;
+   if(job?.state==="dispatching"&&reconcileCalls>=2){job.state="succeeded";job.repository=profile.repository;worker=null;}
    return job;
   },
   dispatchNext:async({repository,runnerLabel,executionLabel})=>{
