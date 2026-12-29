@@ -176,7 +176,7 @@ test("rejects a repository-ID-bound subject with a mismatched owner or repositor
 });
 
 test("rejects a subject that does not bind the caller repository", async () => {
-  await mustReject({ sub: "repo:someone/else:ref:refs/heads/main" }, /subject does not match/);
+  await mustReject({ sub: "repo:someone/else:ref:refs/heads/main" }, /subject does not bind/);
 });
 
 test("rejects issuer and audience mismatches", async () => {
