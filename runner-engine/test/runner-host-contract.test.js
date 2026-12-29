@@ -6,7 +6,7 @@ const workflow=await readFile(new URL("../consumer-workflow.example.yml",import.
 
 test("private consumer requests a GitHub-hosted reusable build",()=>{
  assert.match(workflow,/^run-name:\s*Runner build$/m);
- assert.match(workflow,/uses:\s*znth8\/Runner\/\.github\/workflows\/runner-build\.yml@main/);
+ assert.match(workflow,/uses:\s*znth8\/Runner\/\.github\/workflows\/runner-build\.yml@92e5254a8acef13638f8efc76b4514c920450caa/);
  assert.match(workflow,/id-token:\s*write/);
  assert.match(workflow,/artifact_path/);
  assert.doesNotMatch(workflow,/runs-on:|ubuntu-latest|pull_request:|actions\/checkout|kit_job_id|kit_runner_label/);
