@@ -1,4 +1,4 @@
-name: Runner OIDC Access Self-Test
+name: Runner GitHub-hosted Workflow Self-Test
 
 on:
   push:
@@ -40,3 +40,15 @@ jobs:
     permissions:
       id-token: write
     uses: ./.github/workflows/runner-access-check.yml
+
+  call-github-hosted-build:
+    name: Execute the reusable build on GitHub-hosted compute
+    needs: gate-tests
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/runner-build.yml
+    with:
+      node-version: "22"
+      working-directory: "runner-engine"
+      run-tests: true
