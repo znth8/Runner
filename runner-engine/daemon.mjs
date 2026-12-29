@@ -8,13 +8,15 @@ import {PersistentJobQueue} from "./persistent-queue.js";
 import {createJobLifecycle} from "./jobs.js";
 import {createHostDispatchLoop} from "./host-dispatcher.js";
 import {createGitHubPushWebhookServer} from "./github-webhook.js";
+import {assertRunnerOnlyProfiles} from "./runner-scope.js";
 
 const configPath=process.env.KIT_RUNNER_HOST_CONFIG;
 if(!configPath||!isAbsolute(configPath))throw new Error("ABSOLUTE_HOST_CONFIG_PATH_REQUIRED");
 const configModule=await import(pathToFileURL(resolve(configPath)).href);
 if(typeof configModule.createHostConfig!=="function")throw new Error("HOST_CONFIG_FACTORY_REQUIRED");
 const config=await configModule.createHostConfig();
-if(!config||!Array.isArray(config.repositories)||!config.repositories.length||!config.audit||typeof config.audit.write!=="function")throw new Error("HOST_CONFIG_INVALID");
+if(!config||!Array.isArray(config.repositories)||!config.audit||typeof config.audit.write!=="function")throw new Error("HOST_CONFIG_INVALID");
+assertRunnerOnlyProfiles(config.repositories);
 
 const profiles=new Map(config.repositories.map(profile=>[profile.repository,profile]));
 if(profiles.size!==config.repositories.length)throw new Error("DUPLICATE_REPOSITORY_PROFILE");

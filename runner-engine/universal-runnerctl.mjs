@@ -2,10 +2,12 @@ import {pathToFileURL} from "node:url";
 import {resolve,isAbsolute} from "node:path";
 import {PersistentPriorityScheduler} from "./persistent-scheduler.js";
 import {normalizeJob} from "./protocol.js";
+import {assertRunnerOnlyProfiles} from "./runner-scope.js";
 const configPath=process.env.KIT_UNIVERSAL_CONFIG;
 if(!configPath||!isAbsolute(configPath))throw new Error("ABSOLUTE_UNIVERSAL_CONFIG_REQUIRED");
 const module=await import(pathToFileURL(resolve(configPath)).href),config=await module.createUniversalConfig();
-const profiles=new Map((config.repositories||[]).map(p=>[p.repository,p]));
+assertRunnerOnlyProfiles(config.repositories);
+const profiles=new Map(config.repositories.map(p=>[p.repository,p]));
 const scheduler=await PersistentPriorityScheduler.open({filePath:config.queuePath||"/var/lib/kit-runner/universal-queue.json",maxQueued:config.maxQueued||1000});
 const command=process.argv[2];
 if(command==="enqueue"){

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHostDispatchLoop} from "../host-dispatcher.js";
 
-const profile={repository:"owner/private-app",labels:["kit-private"],runnerLabel:"kit-private"};
+const profile={repository:"znth8/Runner",labels:["kit-private"],runnerLabel:"kit-private"};
 const labelA="kit-host-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const labelB="kit-host-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 

@@ -23,7 +23,7 @@ function setup({usage=async()=>({known:true,used:0,remaining:10}),status=async()
  const engine=createUniversalRunnerEngine({providerManager,resourceManager,quotaManager,costGuard,scheduler});
  return {engine,adapter,costGuard,quotaManager,resourceManager,scheduler};
 }
-const job=(overrides={})=>({id:"integration-1",repository:"owner/repo",command:{name:"build"},inputs:{revision:"abc"},resources:{cpu:1,memoryMb:128,pids:4},...overrides});
+const job=(overrides={})=>({id:"integration-1",repository:"znth8/Runner",command:{name:"build"},inputs:{revision:"abc"},resources:{cpu:1,memoryMb:128,pids:4},...overrides});
 
 test("engine submits, reconciles terminal status and releases reservations",async()=>{
  const states=[{state:"running"},{state:"succeeded"}];

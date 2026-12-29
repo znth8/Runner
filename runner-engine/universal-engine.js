@@ -3,6 +3,7 @@ import {PriorityScheduler} from "./scheduler.js";
 import {JobDeduplicator} from "./job-deduplication.js";
 import {RecoveryEngine} from "./recovery.js";
 import {evaluateJobTrust,assertNoSecretMaterial} from "./security-gateway.js";
+import {assertRunnerRepository} from "./runner-scope.js";
 
 export function createUniversalRunnerEngine({providerManager,resourceManager,quotaManager,costGuard,scheduler=new PriorityScheduler(),deduplicator=new JobDeduplicator(),recovery=new RecoveryEngine(),artifactRegistry,audit={write:async()=>{}},repositoryPolicies={}}={}) {
  if(!providerManager||!resourceManager||!quotaManager||!costGuard)throw new Error("UNIVERSAL_ENGINE_DEPENDENCIES_REQUIRED");
@@ -11,6 +12,7 @@ export function createUniversalRunnerEngine({providerManager,resourceManager,quo
  async function restore(jobId){if(jobs.has(jobId))return jobs.get(jobId);const items=await scheduler.snapshot();const item=items.find(x=>x.job.id===jobId);if(!item)return null;const job=Object.freeze({...item.job,state:item.state==="claimed"?"queued":item.state,priority:item.priority,notBefore:item.notBefore,providerId:item.providerId||null,providerRef:item.providerRef||null,updatedAt:item.updatedAt||new Date().toISOString()});if(["submitted","running"].includes(job.state)&&job.providerId&&!reservedJobs.has(job.id)){costGuard.reserve(job.providerId,job);try{resourceManager.reserve(job.id,job.resources);reservedJobs.add(job.id);}catch(error){costGuard.release(job.providerId);throw error;}}jobs.set(jobId,job);return job;}
  return Object.freeze({
   async submit(input,{priority=0,notBefore=Date.now()}={}) {
+   assertRunnerRepository(input?.repository);
    const job=normalizeJob(input);assertNoSecretMaterial(job);
    const trust=evaluateJobTrust(job,{repositoryPolicy:repositoryPolicies[job.repository]||{}});
    if(!trust.allowed)throw new Error(trust.reason);

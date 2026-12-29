@@ -18,8 +18,8 @@ export async function createUniversalConfig(){
    {id:"circleci",enabled:false,freeTierVerified:false,estimatedCostMinor:null,adapter:createCircleCIProvider({enabled:false,freeTierVerified:false,estimatedCostMinor:null,credentialProvider:disabled,projectSlug:"gh/example/example"})},
    {id:"local-runner",enabled:false,freeTierVerified:false,estimatedCostMinor:null,adapter:createLocalRunnerProvider({enabled:false,freeTierVerified:false,estimatedCostMinor:null,transport:disabled})}
   ],
-  repositories:[],
-  repositoryPolicies:{},
+  repositories:[{repository:"znth8/Runner",commands:["build","test"],allowUntrusted:false}],
+  repositoryPolicies:{"znth8/Runner":{allowUntrusted:false,secretsAvailable:false}},
   quotaLimits:{}
  };
 }

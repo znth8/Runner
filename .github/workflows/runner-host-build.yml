@@ -1,0 +1,66 @@
+name: Runner Self-Hosted Build
+run-name: ${{ inputs.kit_job_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      kit_job_id:
+        description: Owner-authorized Runner task ID from the local Runner queue
+        required: true
+        type: string
+      kit_runner_label:
+        description: Ephemeral label assigned by the Runner host
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-self-hosted-${{ inputs.kit_job_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and test Runner-owned source
+    runs-on: [self-hosted, linux, x64, "${{ inputs.kit_runner_label }}"]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Verify approved source ref
+        shell: bash
+        run: test "$GITHUB_REF" = "refs/heads/main"
+
+      - name: Checkout Runner repository only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Build Runner Engine
+        working-directory: runner-engine
+        run: npm run build
+
+      - name: Check build completeness
+        working-directory: runner-engine
+        run: npm run build:gate
+
+      - name: Test Runner Engine
+        working-directory: runner-engine
+        run: npm test
+
+      - name: Upload completed Runner artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runner-engine-${{ github.sha }}
+          path: |
+            runner-engine/dist/package/**
+            runner-engine/dist/build-manifest.json
+          if-no-files-found: error
+          retention-days: 7

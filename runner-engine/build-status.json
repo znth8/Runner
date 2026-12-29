@@ -1,121 +1,115 @@
 {
-  "schemaVersion": 2,
-  "scope": "Zenith Runner — GitHub-hosted private build path with optional advanced host engine",
-  "defaultExecution": {
-    "provider": "GitHub Actions hosted runners",
-    "runner": "ubuntu-latest",
-    "trigger": "workflow_dispatch",
-    "sourceCheckout": "caller private repository only",
-    "resultLocation": "caller private repository Actions run",
-    "artifactRetentionDays": 7,
-    "externalComputeHostRequired": false,
-    "googleDriveRequired": false
+  "schemaVersion": 3,
+  "scope": "Runner-owned artifact production only",
+  "ownerRepository": {
+    "name": "znth8/Runner",
+    "repositoryId": "1515873596"
+  },
+  "execution": {
+    "githubHostedCi": {
+      "status": "IMPLEMENTED",
+      "scope": "znth8/Runner",
+      "runner": "ubuntu-latest",
+      "purpose": [
+        "build",
+        "test",
+        "security-validation"
+      ]
+    },
+    "selfHostedDockerHost": {
+      "status": "SOURCE_AND_CONFIG_PRESENT_NOT_ACTIVATED",
+      "scope": "znth8/Runner",
+      "runner": "ephemeral-docker-worker",
+      "workflow": "runner-host-build.yml",
+      "requiresOwnerHardware": true
+    },
+    "externalRepositories": {
+      "status": "NOT_ALLOWED",
+      "reason": "Runner does not build, test, debug, repair, or continue other repositories."
+    }
   },
   "requirements": [
     {
-      "id": "github-hosted-reusable-build-workflow",
+      "id": "runner-owned-source-build-and-test",
       "status": "DONE"
     },
     {
-      "id": "signed-oidc-caller-admission",
+      "id": "immutable-repository-scope-guard",
       "status": "DONE"
     },
     {
-      "id": "immutable-private-repository-allowlist",
+      "id": "github-hosted-runner-ci-fallback",
       "status": "DONE"
     },
     {
-      "id": "configurable-project-build-and-test-commands",
+      "id": "self-hosted-ephemeral-docker-worker-source-and-workflow",
       "status": "DONE"
     },
     {
-      "id": "manual-private-consumer-workflows-kit-and-zenith",
+      "id": "runner-only-host-target-configuration",
       "status": "DONE"
     },
     {
-      "id": "optional-private-run-artifact-upload",
-      "status": "DONE"
-    },
-    {
-      "id": "runner-source-build-gate-and-tests",
-      "status": "DONE"
-    },
-    {
-      "id": "github-hosted-reusable-build-live-self-test",
-      "status": "DONE"
-    },
-    {
-      "id": "optional-self-hosted-docker-engine-source",
+      "id": "runner-only-host-dispatch-allowlist",
       "status": "DONE"
     }
   ],
-  "verifiedCallers": [
-    {
-      "repository": "znth8/Runner",
-      "repositoryId": "1515873596",
-      "status": "self-test-passed"
+  "costPolicy": {
+    "currency": "IDR",
+    "budgetMinor": 0,
+    "paidFallback": false,
+    "unknownQuotaAction": "HOLD_COST_DEPENDENT_TASK"
+  },
+  "artifactPolicy": {
+    "scope": "Runner-owned tasks only",
+    "consumerMode": "read-only existing approved artifacts",
+    "sha256Manifest": true
+  },
+  "logPolicy": {
+    "secretsRedacted": true,
+    "kitArchive": "NOT_CONNECTED",
+    "githubPlatformRetention": "subject to GitHub settings"
+  },
+  "latestValidation": {
+    "runnerEngineCi": {
+      "runId": 52470082243,
+      "conclusion": "success",
+      "headSha": "31c45609d81936f4f0dbf8d9369be1661d92b0d0",
+      "note": "Last observed engine CI for unchanged engine source before this branch.",
+      "runNumber": 96
     },
-    {
-      "repository": "znthapex/coven",
-      "repositoryId": "1513940625",
-      "status": "oidc-allowlisted"
+    "hostedWorkflowSelfTest": {
+      "runId": 52474729200,
+      "conclusion": "success",
+      "headSha": "fc35b3cfae23b4a72e58478e021b69a9990d8c12",
+      "note": "Main branch self-test before this branch."
     },
-    {
-      "repository": "znthapex/kit",
-      "repositoryId": "1506472811",
-      "status": "workflow-active-manual-run-pending"
-    },
-    {
-      "repository": "ZenithSovereign/zenith",
-      "repositoryId": "1476522815",
-      "status": "workflow-active-manual-run-pending"
-    }
-  ],
+    "currentBranchValidation": "PENDING"
+  },
   "externalGates": [
     {
-      "id": "private-caller-manual-acceptance-runs",
-      "status": "PENDING",
-      "reason": "Workflows are installed and allowlisted; each private repository's Owner must start the first manual run and confirm its organization permits public reusable workflows."
+      "id": "github-app-repo-installation",
+      "status": "PENDING_OWNER_HOST_SETUP"
     },
     {
-      "id": "github-actions-included-quota",
-      "status": "UNVERIFIED",
-      "reason": "The caller account's plan allowance and remaining Actions minutes are not available to this integration. Additional private-repository use may be billed or blocked depending on billing settings."
+      "id": "owner-owned-linux-docker-host",
+      "status": "PENDING_OWNER_HOST_SETUP"
     },
     {
-      "id": "optional-self-hosted-linux-docker-host",
-      "status": "OPTIONAL",
-      "reason": "Not required for the default GitHub-hosted execution path; needed only if the separate advanced self-hosted engine is intentionally deployed."
+      "id": "self-hosted-runner-acceptance-build",
+      "status": "NOT_RUN"
     },
     {
-      "id": "optional-github-app-webhook-and-host-firewall",
-      "status": "OPTIONAL",
-      "reason": "Not required for default GitHub-hosted builds; only used by the separate advanced host engine."
+      "id": "factory-to-runner-task-interface",
+      "status": "NOT_CONNECTED"
     },
     {
-      "id": "optional-cloudflare-workers-builds-entitlement",
-      "status": "UNVERIFIED",
-      "reason": "Optional provider remains disabled until its account entitlement and quota are verified."
+      "id": "runner-to-kit-artifact-transfer",
+      "status": "NOT_CONNECTED"
     },
     {
-      "id": "optional-circleci-plan-and-credit-quota",
-      "status": "UNVERIFIED",
-      "reason": "Optional provider remains disabled until its plan, credits, and build-only policy are verified."
-    },
-    {
-      "id": "remote-provider-artifact-transfer",
-      "status": "PARTIAL",
-      "reason": "The default workflow uploads selected output directly to the caller's Actions run; separate multi-provider artifact transport remains provider-specific."
+      "id": "runner-to-kit-log-transfer",
+      "status": "NOT_CONNECTED"
     }
-  ],
-  "latestValidation": {
-    "runnerEngineCiRun": 52445852154,
-    "runnerEngineCiRunNumber": 96,
-    "runnerEngineCiConclusion": "success",
-    "hostedWorkflowSelfTestRun": 52445952461,
-    "hostedWorkflowSelfTestRunNumber": 67,
-    "hostedWorkflowSelfTestConclusion": "success",
-    "mergedPullRequest": 7,
-    "mergeCommit": "92e5254a8acef13638f8efc76b4514c920450caa"
-  }
+  ]
 }

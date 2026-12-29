@@ -1,9 +1,12 @@
+import {assertRunnerRepository, assertRunnerOnlyRepositories} from "./runner-scope.js";
+
 const API="https://api.github.com";
 const validRepository=value=>/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value??"");
 export function createGitHubWorkflowDispatcher({installationTokenProvider,fetchImpl=globalThis.fetch,allowedRepositories=[],allowedLabels={},allowedWorkflows={}}={}) {
  if(typeof installationTokenProvider!=="function"||typeof fetchImpl!=="function")throw new Error("GITHUB_DISPATCH_DEPENDENCIES_REQUIRED");
+ assertRunnerOnlyRepositories(allowedRepositories);
  const repositories=new Set(allowedRepositories),labels=new Map(Object.entries(allowedLabels).map(([repo,values])=>[repo,new Set(values)])),workflows=new Map(Object.entries(allowedWorkflows).map(([repo,values])=>[repo,new Set(values)]));
- function assertWorkflow(repository,workflow){if(!repositories.has(repository)||!workflows.get(repository)?.has(workflow))throw new Error("WORKFLOW_NOT_ALLOWED");}
+ function assertWorkflow(repository,workflow){assertRunnerRepository(repository);if(!repositories.has(repository)||!workflows.get(repository)?.has(workflow))throw new Error("WORKFLOW_NOT_ALLOWED");}
  async function call(repository,path,method,body) {
   if(!validRepository(repository)||!repositories.has(repository))throw new Error("REPOSITORY_NOT_ALLOWED");
   const token=await installationTokenProvider({repository,permissions:{actions:method==="GET"?"read":"write"}});
