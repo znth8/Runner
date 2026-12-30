@@ -65,7 +65,8 @@
       "scientific experiments, empirical studies, statistical analysis and applied prototypes",
       "audio, image, video, codec and multimedia signal-processing research",
       "knowledge graph, ontology and semantic relationship modelling",
-      "storage architecture, digital preservation, backup and recovery research"
+      "storage architecture, digital preservation, backup and recovery research",
+      "scientific research protocol design, literature-search reproducibility, evidence appraisal, and research-method synthesis"
     ],
     "collaboration_rule": "Runner may provide generic engineering methods and tools to specialist work, but the specialist repository remains the lead and runs its own repository-scoped workload. Computing, build and testing infrastructure does not transfer domain ownership."
   },
