@@ -44,3 +44,8 @@ A repository must not take over a task outside its competence. It must return a 
 
 ## Quality bar
 A research result should state the question, scope, method, sources, data classification, provenance, results, uncertainty, limitations, validation, version, and intended artifact form. Packages should include a file inventory and SHA-256 manifest. Research claims must be supported by evidence; drafts and fragments must be labelled clearly.
+
+
+## Shared artifact-production rule
+
+Artifact production, packaging, manifest generation, and integrity verification are cross-cutting delivery capabilities—not exclusive research specialties. This repository may produce complete artifacts for work it owns, and other specialist repositories may package their own results. Artifact format alone never changes primary research-domain ownership. External delivery or archival is a separate destination-owned process and is not considered operational until independently verified.
