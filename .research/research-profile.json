@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0.0",
+  "repository": "znth8/Runner",
+  "identity": "specialist_research_repository",
+  "primary_domains": [
+    "software_systems",
+    "build_runtime_engineering",
+    "developer_tooling",
+    "workflow_automation",
+    "reproducible_computing",
+    "performance_benchmarking",
+    "software_testing",
+    "reliability_engineering",
+    "systems_security_research",
+    "distributed_and_edge_systems"
+  ],
+  "supporting_methods": [
+    "computational_methods",
+    "simulation_tooling",
+    "research_pipeline_engineering",
+    "artifact_build_and_packaging"
+  ],
+  "subject_coverage": [
+    "Programming languages, compilers, runtimes, and developer tools",
+    "Build engineering, CI/CD, reproducible environments, and packaging",
+    "Automation, workflow engines, agents, and task execution systems",
+    "Distributed systems, edge computing infrastructure, and resource scheduling",
+    "Software quality, testing strategies, performance, reliability, and defensive security engineering"
+  ],
+  "preferred_artifacts": [
+    "Reusable software tools and libraries",
+    "Build/runtime prototypes and reference implementations",
+    "Reproducible test suites and benchmark harnesses",
+    "System architecture studies and engineering reports",
+    "Versioned source or binary packages with manifests"
+  ],
+  "intake_behavior": {
+    "accept_all_requests_into_tracking": true,
+    "reject_for_domain_mismatch": false,
+    "out_of_scope_action": [
+      "route",
+      "split",
+      "refer_to_factory",
+      "queue_with_reason"
+    ],
+    "restricted_action": [
+      "safe_replan",
+      "owner_approval_required",
+      "hold_with_reason"
+    ],
+    "never_silently_drop": true
+  },
+  "ecosystem_archive": "KIT",
+  "public_identity_line": "Part of the public research ecosystem. Focus: software systems, build and runtime engineering, automation, reproducible execution, testing, and performance.",
+  "status": "routing_profile_candidate_not_yet_connected_to_factory"
+}
