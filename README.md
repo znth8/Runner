@@ -3,15 +3,11 @@
 
 Part of the public research ecosystem. Focus: software systems, build and runtime engineering, automation, reproducible execution, testing, and performance. Read [Research Specialization](RESEARCH_SPECIALIZATION.md) for details.
 
-Owner-authorized artifact production for the Runner repository's own software project.
-
-Runner is **not** a general-purpose compute service, outsourced development service, or remote build worker for other repositories.
+Runner is the software-systems and research-execution specialist in the six-repository research ecosystem. Factory-assigned tasks within this specialty may produce research, tools, experiments, benchmarks, and complete verified packages. Runner is not a public compute-as-a-service or outsourced build worker for other repositories.
 
 ## Mission and task ownership
 
-Runner produces completed, versioned artifacts for tasks that belong to the Runner project and are explicitly authorized by the Owner.
-
-The task path is limited to Owner authorization, local scope validation, and Runner-owned build/test activity. No external task admission, credential sharing, remote dispatch, or central archive integration is claimed as operational.
+Runner produces completed, versioned artifacts for tasks in its specialist domains. Factory is intended to coordinate task intake and routing, while each repository executes its own scoped work. The integration is not claimed as operational until tested end to end.
 
 ## Prohibited use
 
@@ -22,7 +18,7 @@ Runner must not:
 - Trigger a new build, rebuild, or task on behalf of a repository consumer.
 - Bypass Owner authorization, local policy checks, or the Compliance Lock.
 
-The current reusable workflow interface is restricted to Runner itself. External repository callers are not admitted. The former consumer workflow example is deprecated.
+Current workflows remain repository-scoped. A future Factory integration may dispatch a bounded Runner-owned research task only after identity, scope, authorization, resource, and artifact contracts are implemented and tested.
 
 ## Artifact distribution
 
@@ -47,7 +43,7 @@ GitHub reusable workflows execute in the caller repository's context and do not 
 ## Current status
 
 - Runner project-owned build and test workflows: present; exact current operational status must be verified per commit.
-- External repository job intake: prohibited.
+- Factory task routing: planned; not operationally verified.
 - Central archive/log intake: not connected or runtime-verified.
 - Existing external consumer workflow example: deprecated.
 
