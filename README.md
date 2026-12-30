@@ -1,5 +1,8 @@
 # Zenith Runner
 
+
+> Part of the six-repository public research ecosystem. Research topics across disciplines are welcome; this repository contributes through its current strengths: Research, experiment execution, build verification, and reproducible artifact production. See [Research Charter](RESEARCH_CHARTER.md) for intake, quality, and safety principles.
+
 Owner-authorized artifact production for the Runner repository's own software project.
 
 Runner is **not** a general-purpose compute service, outsourced development service, or remote build worker for other repositories.
