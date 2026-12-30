@@ -52,5 +52,27 @@
   },
   "ecosystem_archive": "KIT",
   "public_identity_line": "Part of the public research ecosystem. Focus: software systems, build and runtime engineering, automation, reproducible execution, testing, and performance.",
-  "status": "routing_profile_candidate_not_yet_connected_to_factory"
+  "status": "routing_profile_candidate_not_yet_connected_to_factory",
+  "ownership_contract": {
+    "owns": [
+      "general software systems, architecture, programming languages, runtimes and developer tooling",
+      "build systems, CI/CD, packaging and reproducible software execution",
+      "repository-local workflow automation, task execution and software testing",
+      "software performance, reliability, defensive systems engineering and distributed infrastructure"
+    ],
+    "does_not_own": [
+      "standalone literature reviews, source appraisal and evidence synthesis",
+      "scientific experiments, empirical studies, statistical analysis and applied prototypes",
+      "audio, image, video, codec and multimedia signal-processing research",
+      "knowledge graph, ontology and semantic relationship modelling",
+      "storage architecture, digital preservation, backup and recovery research"
+    ],
+    "collaboration_rule": "Runner may provide generic engineering methods and tools to specialist work, but the specialist repository remains the lead and runs its own repository-scoped workload. Computing, build and testing infrastructure does not transfer domain ownership."
+  },
+  "shared_capabilities": [
+    "artifact_creation_and_packaging",
+    "sha256_integrity_manifest_generation",
+    "source_and_method_provenance",
+    "reproducible_quality_evidence"
+  ]
 }
