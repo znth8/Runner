@@ -40,7 +40,7 @@ This repository leads tasks in its primary domains. A task may still involve mul
 
 For subject areas without a dedicated technical repository—such as mathematics, physics, chemistry, biology, earth and environmental sciences, health sciences, social sciences, economics, education, policy, and humanities—LABRUN is the default lead for literature and evidence discovery; LAB Public is the default lead for approved empirical work, modelling, experiments, and prototypes. Other repositories contribute their specialist methods when useful.
 
-A repository must not take over a task outside its competence. It must return a routing recommendation or a well-defined subtask, not silently discard the request. Factory is the intended coordinator for task intake, decomposition, routing, and status tracking.
+A repository must not take over a task outside its competence. It must return a routing recommendation or a well-defined subtask, not silently discard the request. Factory is the intended coordinator for task intake, decomposition, routing, and status tracking, but it is not connected or runtime-verified here and cannot currently assign or authorize Runner work. Runner execution remains Owner-authorized and repository-local.
 
 ## Quality bar
 A research result should state the question, scope, method, sources, data classification, provenance, results, uncertainty, limitations, validation, version, and intended artifact form. Packages should include a file inventory and SHA-256 manifest. Research claims must be supported by evidence; drafts and fragments must be labelled clearly.
