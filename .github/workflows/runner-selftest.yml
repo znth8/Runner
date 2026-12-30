@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "RUNNER_USAGE_POLICY.md"
+      - ".research/research-profile.json"
+      - "RESEARCH_SPECIALIZATION.md"
+      - "RESEARCH_CHARTER.md"
       - "README.md"
       - ".github/actions/runner-access-gate/**"
       - ".github/workflows/runner-access-check.yml"
@@ -15,6 +18,9 @@ on:
   pull_request:
     paths:
       - "RUNNER_USAGE_POLICY.md"
+      - ".research/research-profile.json"
+      - "RESEARCH_SPECIALIZATION.md"
+      - "RESEARCH_CHARTER.md"
       - "README.md"
       - ".github/actions/runner-access-gate/**"
       - ".github/workflows/runner-access-check.yml"
