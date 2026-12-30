@@ -15,10 +15,9 @@
     "distributed_and_edge_systems"
   ],
   "supporting_methods": [
-    "computational_methods",
-    "simulation_tooling",
-    "research_pipeline_engineering",
-    "artifact_build_and_packaging"
+    "software_computational_methods",
+    "simulation_software_tooling",
+    "research_pipeline_software_engineering"
   ],
   "subject_coverage": [
     "Programming languages, compilers, runtimes, and developer tools",
@@ -68,7 +67,7 @@
       "storage architecture, digital preservation, backup and recovery research",
       "scientific research protocol design, literature-search reproducibility, evidence appraisal, and research-method synthesis"
     ],
-    "collaboration_rule": "Runner may provide generic engineering methods and tools to specialist work, but the specialist repository remains the lead and runs its own repository-scoped workload. Computing, build and testing infrastructure does not transfer domain ownership."
+    "collaboration_rule": "Runner builds software infrastructure, tooling and reproducible execution systems that may support scientific work, but does not own the scientific design, execution, measurement or interpretation of applied experiments. LAB Public leads those research tasks. LABRUN leads literature and research-method reproducibility."
   },
   "shared_capabilities": [
     "artifact_creation_and_packaging",
