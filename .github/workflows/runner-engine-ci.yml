@@ -4,10 +4,16 @@ on:
     branches: [main]
     paths:
       - "runner-engine/**"
+      - ".research/research-profile.json"
+      - "RESEARCH_SPECIALIZATION.md"
+      - "RESEARCH_CHARTER.md"
       - ".github/workflows/runner-engine-ci.yml"
   pull_request:
     paths:
       - "runner-engine/**"
+      - ".research/research-profile.json"
+      - "RESEARCH_SPECIALIZATION.md"
+      - "RESEARCH_CHARTER.md"
       - ".github/workflows/runner-engine-ci.yml"
   workflow_dispatch:
 permissions:
