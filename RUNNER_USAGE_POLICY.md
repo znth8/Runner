@@ -13,6 +13,8 @@ Runner's GitHub-hosted workflows execute Runner-scoped research and development 
 Runner must not check out or build another repository's source as a substitute for that repository's own build and test pipeline. Each specialist repository runs its own scoped workflows under its own repository context.
 
 ## Authorization and safety
+Until an Owner-approved task-admission contract is implemented and verified, every executable task in Runner must be explicitly authorized by the Owner and must belong to the Runner repository. Factory is the intended coordinator for task tracking and routing, but it does not independently grant authorization or expand the approved scope. Any future OPS/STEWARD delegation must be explicit, bounded, and traceable to the Owner.
+
 Each executable task needs a task ID, research purpose, scoped inputs, expected outputs, verification criteria, resource bounds, and authorization evidence appropriate to its risk.
 
 - Public or synthetic inputs are preferred; private inputs require explicit authorization and an approved private channel.
