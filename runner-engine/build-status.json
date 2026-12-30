@@ -1,9 +1,17 @@
 {
   "schemaVersion": 3,
-  "scope": "Runner-owned artifact production only",
+  "scope": "Runner-owned repo-local engine and artifact production only",
   "ownerRepository": {
     "name": "znth8/Runner",
     "repositoryId": "1515873596"
+  },
+  "architecture": {
+    "engineLocation": "znth8/Runner/runner-engine",
+    "compute": "GitHub-hosted Actions runners only",
+    "computeRole": "Ephemeral execution substrate; not orchestration authority",
+    "orchestrationRole": "Repo-local engine owns task policy, sequencing, validation, and evidence",
+    "crossRepositoryModel": "Each repository owns and operates its own repo-local engine; Runner is not a shared worker",
+    "persistence": "GitHub-native bounded persistence only; runner filesystem is ephemeral"
   },
   "execution": {
     "githubHostedCi": {
@@ -16,16 +24,19 @@
         "security-validation"
       ]
     },
-    "selfHostedDockerHost": {
-      "status": "SOURCE_AND_CONFIG_PRESENT_NOT_ACTIVATED",
-      "scope": "znth8/Runner",
-      "runner": "ephemeral-docker-worker",
+    "githubHostedManualBuild": {
+      "status": "IMPLEMENTED",
       "workflow": "runner-host-build.yml",
-      "requiresOwnerHardware": true
+      "runner": "ubuntu-latest",
+      "requiresOwnerHardware": false
+    },
+    "selfHostedDockerHost": {
+      "status": "LEGACY_SOURCE_ONLY_NOT_IN_APPROVED_PATH",
+      "requiresOwnerHardware": false
     },
     "externalRepositories": {
-      "status": "NOT_ALLOWED",
-      "reason": "Runner does not build, test, debug, repair, or continue other repositories."
+      "status": "NOT_ALLOWED_AS_RUNNER_WORKLOAD",
+      "reason": "Each repository must operate its own repo-local engine."
     }
   },
   "requirements": [
@@ -38,19 +49,15 @@
       "status": "DONE"
     },
     {
-      "id": "github-hosted-runner-ci-fallback",
+      "id": "github-hosted-compute-adapter",
       "status": "DONE"
     },
     {
-      "id": "self-hosted-ephemeral-docker-worker-source-and-workflow",
+      "id": "github-hosted-manual-build-workflow",
       "status": "DONE"
     },
     {
-      "id": "runner-only-host-target-configuration",
-      "status": "DONE"
-    },
-    {
-      "id": "runner-only-host-dispatch-allowlist",
+      "id": "self-hosted-host-not-required-for-approved-path",
       "status": "DONE"
     }
   ],
@@ -63,7 +70,8 @@
   "artifactPolicy": {
     "scope": "Runner-owned tasks only",
     "consumerMode": "read-only existing approved artifacts",
-    "sha256Manifest": true
+    "sha256Manifest": true,
+    "retentionDays": 7
   },
   "logPolicy": {
     "secretsRedacted": true,
@@ -72,32 +80,27 @@
   },
   "latestValidation": {
     "runnerEngineCi": {
-      "runId": 52470082243,
+      "runId": 52563635646,
       "conclusion": "success",
-      "headSha": "31c45609d81936f4f0dbf8d9369be1661d92b0d0",
-      "note": "Last observed engine CI for unchanged engine source before this branch.",
-      "runNumber": 96
+      "headSha": "d00dcf806bbc7c7be651b61554d302f05f442097",
+      "url": "https://github.com/znth8/Runner/actions/runs/52563635646",
+      "tests": {
+        "passed": 93,
+        "failed": 0,
+        "skipped": 0
+      },
+      "checks": [
+        "Build",
+        "Build gate",
+        "Tests"
+      ]
     },
-    "hostedWorkflowSelfTest": {
-      "runId": 52474729200,
-      "conclusion": "success",
-      "headSha": "fc35b3cfae23b4a72e58478e021b69a9990d8c12",
-      "note": "Main branch self-test before this branch."
-    },
-    "currentBranchValidation": "PENDING"
+    "currentBranchValidation": "PASSED"
   },
-  "externalGates": [
+  "blocked": [
     {
-      "id": "github-app-repo-installation",
-      "status": "PENDING_OWNER_HOST_SETUP"
-    },
-    {
-      "id": "owner-owned-linux-docker-host",
-      "status": "PENDING_OWNER_HOST_SETUP"
-    },
-    {
-      "id": "self-hosted-runner-acceptance-build",
-      "status": "NOT_RUN"
+      "id": "github-native-durable-queue-and-task-state",
+      "status": "NOT_IMPLEMENTED"
     },
     {
       "id": "factory-to-runner-task-interface",
@@ -110,6 +113,34 @@
     {
       "id": "runner-to-kit-log-transfer",
       "status": "NOT_CONNECTED"
+    }
+  ],
+  "externalGates": [
+    {
+      "id": "github-hosted-repo-engine-orchestration-integration",
+      "status": "PARTIAL",
+      "note": "The engine modules exist, but the hosted workflow still invokes build, build gate, and tests directly; engine-owned task orchestration is not yet wired end-to-end."
+    },
+    {
+      "id": "github-native-durable-queue-and-task-state",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "id": "factory-to-runner-task-interface",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "runner-to-kit-artifact-transfer",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "runner-to-kit-log-transfer",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "github-hosted-provider-dispatch-adapter",
+      "status": "PARTIAL",
+      "note": "The existing GitHub Actions provider dispatcher still requires a dynamic self-hosted runner label and base runner label. It is not compatible with the ubuntu-latest hosted workflow yet; do not enable it until a hosted-only dispatch contract and end-to-end test are implemented."
     }
   ]
 }

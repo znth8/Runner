@@ -1,15 +1,11 @@
-name: Runner Self-Hosted Build
-run-name: ${{ inputs.kit_job_id }}
+name: Runner GitHub-hosted Manual Build
+run-name: Runner task ${{ inputs.kit_job_id }}
 
 on:
   workflow_dispatch:
     inputs:
       kit_job_id:
-        description: Owner-authorized Runner task ID from the local Runner queue
-        required: true
-        type: string
-      kit_runner_label:
-        description: Ephemeral label assigned by the Runner host
+        description: Owner-authorized Runner task ID
         required: true
         type: string
 
@@ -17,13 +13,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: runner-self-hosted-${{ inputs.kit_job_id }}
+  group: runner-hosted-manual-${{ inputs.kit_job_id }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Build and test Runner-owned source
-    runs-on: [self-hosted, linux, x64, "${{ inputs.kit_runner_label }}"]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
@@ -58,7 +54,7 @@ jobs:
       - name: Upload completed Runner artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: runner-engine-${{ github.sha }}
+          name: runner-engine-${{ github.sha }}-${{ inputs.kit_job_id }}
           path: |
             runner-engine/dist/package/**
             runner-engine/dist/build-manifest.json
