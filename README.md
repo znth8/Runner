@@ -2,7 +2,7 @@
 
 Part of the public research ecosystem. Focus: software systems, build/runtime engineering, developer tooling, automation, reproducible execution, testing, performance and reliability. See [Research Specialization](RESEARCH_SPECIALIZATION.md).
 
-Runner leads general systems engineering, but accepts only Owner-authorized work belonging to the Runner repository. Factory is the intended coordinator; Factory intake and remote task dispatch are not connected or operationally verified. A Factory route does not replace Owner authorization.
+Runner leads general systems engineering, but accepts only Owner-authorized work belonging to the Runner repository. External coordination and remote task dispatch are not connected or operationally verified. Any future request route must not replace Owner authorization.
 
 Owner-authorized artifact production for the Runner repository's own software project.
 
