@@ -45,7 +45,7 @@ The Docker worker, self-hosted dispatcher, systemd unit, GitHub App host configu
 - Runner produces completed artifacts only for Runner-owned project tasks.
 - Other repositories may consume an existing approved artifact read-only after provenance, digest, license, and authorization checks. They cannot trigger a new Runner build.
 - The workflow uploads completed build output to its GitHub Actions run with bounded retention.
-- KIT is the intended central archive, but KIT intake is not connected or runtime-verified. Do not claim Google Drive backup, automatic log transfer, or central retention until a secure KIT interface and end-to-end integrity test exist.
+- A central archive is not connected or runtime-verified. Do not claim external backup, automatic log transfer, or central retention until a separately reviewed intake interface and end-to-end integrity test exist.
 - Redact secrets and private payloads before any export. GitHub Actions platform logs remain subject to GitHub retention settings.
 
 ## Current operational status
@@ -53,6 +53,6 @@ The Docker worker, self-hosted dispatcher, systemd unit, GitHub App host configu
 - GitHub-hosted Runner build/test compute: implemented and previously CI-verified; validate the current change branch before merge.
 - Repo-local engine modules (queue, scheduler, dispatcher, policy, recovery, provider adapters): source present; full GitHub-hosted orchestration integration is still PARTIAL and must not be represented as production-ready.
 - Self-hosted Docker host: legacy source/config only; not part of the approved operating path and not activated.
-- FACTORY task integration: not connected.
-- KIT artifact/log intake: not connected.
+- External task integration: not connected.
+- External archive/artifact/log intake: not connected.
 - Cross-repository dispatch/worker use: prohibited; each repo operates its own engine.
