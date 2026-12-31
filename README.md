@@ -57,3 +57,8 @@ Documentation describes the required boundary; workflow tests and control-plane 
 ## Growth-first task routing
 
 Every request receives local intake and a compliance/adaptation attempt. Routine compliant work proceeds within the Runner repository's own mandate. Existing security, ownership, cost and Owner-reserved boundaries remain in force.
+
+
+## Public capability manifest
+
+See [capability.json](capability.json) for the declared Runner capabilities, evidence status, repository-local execution limits, and public-safe service scope. The manifest does not enable external task intake or cross-repository execution.
