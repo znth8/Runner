@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "repository": "znth8/Runner",
+  "visibility": "public",
+  "mandate": "Repository-owned systems engineering, reproducible build/test execution, reliability checks, artifact evidence, and systems research.",
+  "service_modes": [
+    "native",
+    "universal"
+  ],
+  "universal_scope": "Reusable build/test engineering methods, public research, and read-only review of completed artifacts. Runner does not execute another repository's source or provide shared compute.",
+  "execution_scope": "repository_local",
+  "external_intake_enabled": false,
+  "capabilities": [
+    {
+      "id": "runner.project.build",
+      "description": "Build the Runner repository's own engine and prepare a versioned source package with per-file SHA-256 evidence.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "Runner_repository_source"
+      ],
+      "outputs": [
+        "build_package",
+        "build_manifest"
+      ],
+      "execution": [
+        "github_actions"
+      ],
+      "evidence": [
+        "runner-engine/README.md",
+        "runner-engine/build-status.json",
+        ".github/workflows/runner-engine-ci.yml"
+      ]
+    },
+    {
+      "id": "runner.project.test",
+      "description": "Run Runner-owned unit, contract, scope, and build-gate tests.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "Runner_repository_source",
+        "synthetic_test_fixtures"
+      ],
+      "outputs": [
+        "test_evidence"
+      ],
+      "execution": [
+        "github_actions"
+      ],
+      "evidence": [
+        "runner-engine/package.json",
+        "runner-engine/test/runner-scope.test.js"
+      ]
+    },
+    {
+      "id": "runner.repository.scope.guard",
+      "description": "Validate that configured repository scope and approved workflows refer only to the Runner repository.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "Runner_repository_identity",
+        "local_configuration"
+      ],
+      "outputs": [
+        "scope_check_result"
+      ],
+      "execution": [
+        "local_cli",
+        "github_actions"
+      ],
+      "evidence": [
+        "runner-engine/runner-scope.js",
+        "runner-engine/test/runner-scope.test.js"
+      ]
+    },
+    {
+      "id": "runner.artifact.evidence",
+      "description": "Attach a bounded build artifact and evidence manifest to the originating workflow run.",
+      "status": "implemented",
+      "service_modes": [
+        "native",
+        "universal"
+      ],
+      "inputs": [
+        "completed_runner_build"
+      ],
+      "outputs": [
+        "actions_artifact",
+        "sha256_manifest"
+      ],
+      "execution": [
+        "github_actions"
+      ],
+      "evidence": [
+        "runner-engine/build-status.json",
+        ".github/workflows/runner-engine-ci.yml"
+      ]
+    }
+  ],
+  "constraints": {
+    "build_scope": "Runner repository only",
+    "compute": "GitHub-hosted Actions runners for Runner-owned workflows",
+    "artifact_retention_days": 7,
+    "budget_minor": 0,
+    "paid_fallback": false
+  },
+  "security": {
+    "private_source_access": false,
+    "credentials_required_for_task_code": false,
+    "remote_dispatch": false,
+    "cross_repository_checkout": false,
+    "shared_compute": false,
+    "paid_compute": false,
+    "external_archive_transfer": false
+  },
+  "limitations": [
+    "Full engine-owned orchestration through GitHub-hosted dispatch remains partial.",
+    "The former self-hosted dispatcher and host components are legacy/unactivated and are not part of the approved path.",
+    "No external task intake, cross-repository worker execution, or central archive transfer is enabled."
+  ]
+}

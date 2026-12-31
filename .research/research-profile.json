@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "repository": "znth8/Runner",
+  "identity": "specialist_research_repository",
+  "primary_domains": [
+    "software_systems",
+    "build_runtime_engineering",
+    "developer_tooling",
+    "workflow_automation",
+    "reproducible_computing",
+    "performance_benchmarking",
+    "software_testing",
+    "reliability_engineering",
+    "systems_security_research",
+    "distributed_and_edge_systems"
+  ],
+  "supporting_methods": [
+    "software_computational_methods",
+    "simulation_software_tooling",
+    "research_pipeline_software_engineering"
+  ],
+  "subject_coverage": [
+    "Programming languages, compilers, runtimes, and developer tools",
+    "Build engineering, CI/CD, reproducible environments, and packaging",
+    "Automation, workflow engines, agents, and task execution systems",
+    "Distributed systems, edge computing infrastructure, and resource scheduling",
+    "Software quality, testing strategies, performance, reliability, and defensive security engineering"
+  ],
+  "preferred_artifacts": [
+    "Reusable software tools and libraries",
+    "Build/runtime prototypes and reference implementations",
+    "Reproducible test suites and benchmark harnesses",
+    "System architecture studies and engineering reports",
+    "Versioned source or binary packages with manifests"
+  ],
+  "intake_behavior": {
+    "accept_all_requests_into_tracking": true,
+    "reject_for_domain_mismatch": false,
+    "out_of_scope_action": [
+      "route",
+      "split",
+      "refer_to_factory",
+      "queue_with_reason"
+    ],
+    "restricted_action": [
+      "safe_replan",
+      "owner_approval_required",
+      "hold_with_reason"
+    ],
+    "never_silently_drop": true
+  },
+  "ecosystem_archive": "KIT",
+  "public_identity_line": "Part of the public research ecosystem. Focus: software systems, build and runtime engineering, automation, reproducible execution, testing, and performance.",
+  "status": "routing_profile_candidate_not_yet_connected_to_factory",
+  "ownership_contract": {
+    "owns": [
+      "general software systems, architecture, programming languages, runtimes and developer tooling",
+      "build systems, CI/CD, packaging and reproducible software execution",
+      "repository-local workflow automation, task execution and software testing",
+      "software performance, reliability, defensive systems engineering and distributed infrastructure"
+    ],
+    "does_not_own": [
+      "standalone literature reviews, source appraisal and evidence synthesis",
+      "scientific experiments, empirical studies, statistical analysis and applied prototypes",
+      "audio, image, video, codec and multimedia signal-processing research",
+      "knowledge graph, ontology and semantic relationship modelling",
+      "storage architecture, digital preservation, backup and recovery research",
+      "scientific research protocol design, literature-search reproducibility, evidence appraisal, and research-method synthesis"
+    ],
+    "collaboration_rule": "Runner builds software infrastructure, tooling and reproducible execution systems that may support scientific work, but does not own the scientific design, execution, measurement or interpretation of applied experiments. LAB Public leads those research tasks. LABRUN leads literature and research-method reproducibility."
+  },
+  "shared_capabilities": [
+    "artifact_creation_and_packaging",
+    "sha256_integrity_manifest_generation",
+    "source_and_method_provenance",
+    "reproducible_quality_evidence"
+  ],
+  "routing_rules": {
+    "primary_owner_selection": "research_task_method_and_deliverable_not_academic_subject_name",
+    "subject_area_overlap": "intentional_when_each_repository_owns_a_different_research_method_or_deliverable",
+    "out_of_scope_action": [
+      "recommend_primary_specialist",
+      "split_cross_disciplinary_task",
+      "retain_handoff_status_until_accepted"
+    ],
+    "execution_boundary": "each_repository_executes_only_its_own_repository_scoped_work; no_shared_compute_or_cross_repository_source_execution",
+    "artifact_production": "shared_capability_not_a_primary_research_specialty",
+    "factory_integration_status": "not_connected_or_runtime_verified",
+    "kit_integration_status": "not_connected_or_runtime_verified"
+  }
+}

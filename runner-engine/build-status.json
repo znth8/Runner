@@ -75,8 +75,8 @@
   },
   "logPolicy": {
     "secretsRedacted": true,
-    "kitArchive": "NOT_CONNECTED",
-    "githubPlatformRetention": "subject to GitHub settings"
+    "githubPlatformRetention": "subject to GitHub settings",
+    "externalArchive": "NOT_CONNECTED"
   },
   "latestValidation": {
     "runnerEngineCi": {
@@ -103,15 +103,15 @@
       "status": "NOT_IMPLEMENTED"
     },
     {
-      "id": "factory-to-runner-task-interface",
+      "id": "external-task-interface",
       "status": "NOT_CONNECTED"
     },
     {
-      "id": "runner-to-kit-artifact-transfer",
+      "id": "external-artifact-transfer",
       "status": "NOT_CONNECTED"
     },
     {
-      "id": "runner-to-kit-log-transfer",
+      "id": "external-log-transfer",
       "status": "NOT_CONNECTED"
     }
   ],
@@ -126,15 +126,15 @@
       "status": "NOT_IMPLEMENTED"
     },
     {
-      "id": "factory-to-runner-task-interface",
+      "id": "external-task-interface",
       "status": "NOT_CONNECTED"
     },
     {
-      "id": "runner-to-kit-artifact-transfer",
+      "id": "external-artifact-transfer",
       "status": "NOT_CONNECTED"
     },
     {
-      "id": "runner-to-kit-log-transfer",
+      "id": "external-log-transfer",
       "status": "NOT_CONNECTED"
     },
     {
